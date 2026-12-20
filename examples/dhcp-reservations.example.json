@@ -1,0 +1,14 @@
+[
+  {
+    "mac": "aa:bb:cc:dd:ee:01",
+    "ip": "192.168.1.1",
+    "name": "gateway",
+    "note": ""
+  },
+  {
+    "mac": "aa:bb:cc:dd:ee:10",
+    "ip": "192.168.1.50",
+    "name": "Workstation",
+    "note": "Primary desktop"
+  }
+]

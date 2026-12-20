@@ -1,0 +1,9 @@
+[Unit]
+Description=Watch mihomo-panel dhcp-reservations.json for changes
+
+[Path]
+PathChanged=/etc/mihomo/panel/dhcp-reservations.json
+Unit=dhcp-reservations-sync.service
+
+[Install]
+WantedBy=multi-user.target

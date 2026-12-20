@@ -1,0 +1,2616 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mihomo · Туннели и маршруты (.107)</title>
+<style>
+:root{
+  --bg:#f2f4f7;
+  --surface:#ffffff;
+  --surface-sub:#f7f9fb;
+  --line:#d8dee6;
+  --line-soft:#e8ecf1;
+  --ink:#14191f;
+  --muted:#52606d;
+  --accent:#0b7a5d;
+  --accent-soft:#e6f4ef;
+  --blue:#1f5fa6;
+  --blue-soft:#e9f1fb;
+  --amber:#9a5700;
+  --amber-soft:#fdf3e4;
+  --danger:#b42318;
+  --danger-soft:#fef3f2;
+  --radius:10px;
+  --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans",sans-serif;
+}
+*{box-sizing:border-box}
+::selection{background:#c6e9dd;color:#083d2e}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#c5cdd7;border-radius:99px;border:2px solid var(--bg)}
+::-webkit-scrollbar-thumb:hover{background:#9aa5b1}
+
+.topbar{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1440px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand-mark{width:30px;height:30px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;flex:none}
+.brand h1{margin:0;font-size:16px;font-weight:700;letter-spacing:-.02em}
+.status-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:500;background:var(--accent-soft);color:#095a45;font-variant-numeric:tabular-nums}
+.status-pill.bad{background:var(--danger-soft);color:var(--danger)}
+.status-dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+.top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:500 13px/1.2 var(--sans);cursor:pointer;text-decoration:none;transition:background .12s,border-color .12s}
+.btn:hover{background:var(--surface-sub);border-color:#bfc8d4}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn-primary:hover{background:#09674e;border-color:#09674e}
+.btn-danger{color:var(--danger);border-color:#f2c9c5;background:#fff}
+.btn-danger:hover{background:var(--danger-soft);border-color:#e5a59e}
+.btn-sm{padding:5px 9px;font-size:12px;border-radius:7px}
+.btn-icon{padding:4px 6px;min-width:26px;height:26px;justify-content:center;border-radius:6px}
+
+.wrap{max-width:1440px;margin:0 auto;padding:20px 20px 48px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+.main-col{min-width:0}
+.help-aside{position:sticky;top:72px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;font-size:12.5px;line-height:1.48;color:var(--ink)}
+.help-aside h2{margin:0 0 10px;font-size:14px;font-weight:700;letter-spacing:-.015em;display:flex;align-items:center;gap:7px}
+.help-block{padding-top:10px;margin-top:10px;border-top:1px solid var(--line-soft)}
+.help-block:first-of-type{padding-top:0;margin-top:0;border-top:0}
+.help-block h3{margin:0 0 6px;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.help-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px}
+.help-list li b{color:var(--ink)}
+.help-list li span{color:var(--muted)}
+.help-aside code{font:11px var(--mono);background:var(--line-soft);padding:1px 4px;border-radius:4px;color:var(--ink)}
+.help-cmp{width:100%;border-collapse:collapse;margin-top:4px;font-size:11.5px}
+.help-cmp th,.help-cmp td{padding:5px 6px;border:1px solid var(--line-soft);text-align:left;vertical-align:top}
+.help-cmp th{background:var(--surface-sub);font-weight:600;color:var(--muted)}
+.ping-cell{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.badge-cached{opacity:.72;border:1px dashed #c5cdd7}
+.ping-ts{font:11px var(--mono);color:var(--muted)}
+.badge-proto{background:#eef2f7;color:#334e68;text-transform:uppercase}
+.badge-proto.udp{background:#fdf3e4;color:#9a5700}
+.conn-filter-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0 8px}
+.conn-filter-bar input{padding:6px 10px;border:1px solid var(--line);border-radius:7px;background:#fbfcfd;font:13px var(--mono);min-width:220px}
+.conn-stats{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font:12px var(--mono);color:var(--muted)}
+.domain-pills{display:flex;gap:4px;flex-wrap:wrap}
+.domain-pill{font:11px var(--mono);padding:2px 6px;border-radius:5px;background:var(--surface-sub);border:1px solid var(--line-soft);color:var(--ink);max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chain-text{font:12px var(--mono);color:var(--ink);word-break:break-word}
+@media(max-width:1080px){.layout{grid-template-columns:1fr}.help-aside{position:static}}
+
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:20px;overflow-x:auto}
+.tab{appearance:none;background:none;border:0;border-bottom:2px solid transparent;padding:10px 14px;font:600 13.5px/1.2 var(--sans);color:var(--muted);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:7px}
+.tab:hover{color:var(--ink)}
+.tab:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:6px 6px 0 0}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tab-count{font:600 11px/1 var(--mono);background:var(--line-soft);color:var(--muted);padding:2px 6px;border-radius:99px}
+.tab.active .tab-count{background:var(--accent-soft);color:#095a45}
+
+.pane{display:none}
+.pane.active{display:block}
+
+.notice{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:10px 14px;border-radius:9px;border:1px solid var(--line);background:var(--surface);font-size:13px;color:var(--muted);margin-bottom:16px}
+.notice strong{color:var(--ink)}
+.notice code{font:12px var(--mono);background:var(--line-soft);padding:1px 5px;border-radius:4px;color:var(--ink)}
+
+.section-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;flex-wrap:wrap}
+.section-bar h2{margin:0;font-size:15px;font-weight:700;letter-spacing:-.015em;display:inline-flex;align-items:center;gap:8px}
+.section-bar-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.section-bar.sticky-bar{position:sticky;top:var(--topbar-h,56px);z-index:15;background:rgba(246,247,249,.95);backdrop-filter:blur(8px);padding:10px 12px;margin:0 -12px 12px;border:1px solid transparent;border-bottom-color:var(--line-soft);border-radius:10px;transition:background .15s,border-color .15s,box-shadow .15s}
+.section-bar.sticky-bar.is-dirty{background:rgba(255,248,235,.97);border-color:#e8c468;box-shadow:0 4px 16px rgba(180,120,0,.12)}
+th.sortable{cursor:pointer;user-select:none;transition:background .12s,color .12s}
+th.sortable:hover{background:var(--line-soft);color:var(--ink)}
+th.sortable .sort-ind{display:inline-block;margin-left:4px;font-size:10px;opacity:.38;min-width:9px;text-align:center}
+th.sortable.sort-asc,th.sortable.sort-desc{color:var(--accent)}
+th.sortable.sort-asc .sort-ind,th.sortable.sort-desc .sort-ind{opacity:1;color:var(--accent)}
+tr.tunnel-disabled{background:rgba(15,23,42,.028);transition:opacity .15s,background .15s}
+tr.tunnel-disabled td:not(:last-child){opacity:.48;filter:grayscale(.65)}
+tr.tunnel-disabled:hover td:not(:last-child){opacity:.78;filter:grayscale(.2)}
+tr.tunnel-disabled td:last-child .btn:not(.btn-danger){opacity:.88}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:9px 14px;font-size:11.5px;font-weight:600;color:var(--muted);background:var(--surface-sub);border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 14px;border-bottom:1px solid var(--line-soft);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:#fafbfd}
+
+.mono{font-family:var(--mono);font-size:12.5px;font-variant-numeric:tabular-nums}
+.muted{color:var(--muted);font-size:12px}
+.name-cell{display:flex;flex-direction:column;gap:2px}
+.name-main{font-weight:600;color:var(--ink);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:6px;font:600 11px/1.3 var(--mono);white-space:nowrap}
+.badge-awg{background:var(--blue-soft);color:var(--blue)}
+.badge-standby{background:var(--amber-soft);color:var(--amber)}
+.badge-ok{background:var(--accent-soft);color:#095a45}
+.badge-bad{background:var(--danger-soft);color:var(--danger)}
+.badge-idle{background:var(--line-soft);color:var(--muted)}
+.badge-dirty{background:var(--amber-soft);color:var(--amber);border:1px solid #f0cfa0}
+
+.form-panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:16px}
+.form-panel h3{margin:0 0 12px;font-size:14.5px;font-weight:700}
+.form-grid{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end;margin-bottom:12px}
+@media(max-width:760px){.form-grid{grid-template-columns:1fr}}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:12px;font-weight:600;color:var(--ink)}
+.field input[type="text"],.field textarea,.field select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fbfcfd;color:var(--ink);font:13px/1.4 var(--sans)}
+.field textarea{font:12.5px/1.5 var(--mono);resize:vertical;min-height:140px}
+.field input:focus,.field textarea:focus,.field select:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent);background:#fff}
+.check-line{display:inline-flex;align-items:center;gap:7px;font-size:13px;cursor:pointer;user-select:none;padding-bottom:6px}
+.check-line input{accent-color:var(--accent);width:15px;height:15px}
+.form-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;flex-wrap:wrap}
+.drop-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+
+.groups-list{display:flex;flex-direction:column;gap:10px}
+.group-row{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:13px 15px;display:flex;flex-direction:column;gap:10px;transition:border-color .12s,background .12s}
+.group-row.dragging{opacity:.5;border-style:dashed}
+.group-row.drag-over{border-color:var(--accent);background:#f4fbf8}
+.group-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.prio-num{font:700 12px/1 var(--mono);color:var(--muted);min-width:26px;text-align:center}
+.drag-handle{cursor:grab;color:#829ab1;display:inline-flex;align-items:center;padding:2px}
+.drag-handle:active{cursor:grabbing}
+.order-btns{display:inline-flex;gap:3px}
+.group-name-input{font:700 14px var(--sans);color:var(--ink);border:1px solid transparent;border-radius:7px;padding:4px 7px;background:transparent;min-width:190px;max-width:290px}
+.group-name-input:hover{border-color:var(--line);background:var(--surface-sub)}
+.group-name-input:focus{outline:2px solid var(--accent);outline-offset:0;border-color:var(--accent);background:#fff}
+.group-now{font:12px var(--mono);color:var(--muted)}
+.group-controls{display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}
+.group-controls select,.inline-select{padding:5px 9px;border:1px solid var(--line);border-radius:7px;background:#fbfcfd;font:12.5px var(--sans);color:var(--ink)}
+.group-sub{display:flex;align-items:flex-start;gap:18px;flex-wrap:wrap;padding-top:9px;border-top:1px solid var(--line-soft)}
+.sub-col{flex:1 1 280px;display:flex;flex-direction:column;gap:6px}
+.sub-label{font-size:11.5px;font-weight:600;color:var(--muted)}
+.chip-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:7px;border:1px solid var(--line);background:var(--surface-sub);font-size:12px;color:var(--ink);cursor:pointer;user-select:none}
+.chip input{accent-color:var(--accent);margin:0}
+.chip.rule-chip{background:#fff;font-family:var(--mono);font-size:12px;padding:3px 6px 3px 8px;gap:4px}
+.chip.rule-chip.free{border-style:dashed;color:var(--muted)}
+.chip.rule-chip:hover{border-color:var(--accent);color:var(--accent)}
+.rule-open{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.chip-act{background:none;border:0;padding:0 2px;margin:0;color:#7b8794;font:700 12px/1 var(--sans);cursor:pointer;border-radius:4px}
+.chip-act:hover{color:var(--ink);background:var(--line-soft)}
+.chip-act.del:hover{color:var(--danger);background:var(--danger-soft)}
+
+.rule-editor{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-top:16px}
+.rule-editor h3{margin:0;font-size:14.5px;font-weight:700}
+.rename-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 12px;padding:10px;background:var(--surface-sub);border:1px solid var(--line-soft);border-radius:8px}
+.rename-bar input{flex:1 1 200px;max-width:300px;padding:6px 9px;border:1px solid var(--line);border-radius:7px;font:13px var(--mono);background:#fff}
+
+.trace-box{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;max-width:720px}
+.trace-form{display:flex;gap:8px;flex-wrap:wrap}
+.trace-form input{flex:1 1 260px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;font:14px var(--mono);background:#fbfcfd}
+.trace-form input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+.trace-result{margin-top:14px;padding:12px 14px;border-radius:8px;background:var(--surface-sub);border:1px solid var(--line-soft);display:grid;grid-template-columns:130px 1fr;gap:6px 12px;font-size:13px}
+.trace-result dt{color:var(--muted);font-weight:600}
+.trace-result dd{margin:0;font-family:var(--mono);word-break:break-word}
+
+.toast{position:fixed;right:20px;bottom:20px;z-index:50;max-width:460px;padding:11px 14px;border-radius:9px;border:1px solid var(--line);background:#14191f;color:#fff;font-size:13px;box-shadow:0 12px 32px rgba(0,0,0,.18);white-space:pre-wrap;display:none}
+.toast.show{display:block}
+.toast.err{background:#912018;border-color:#b42318}
+.toast.ok{background:#095a45;border-color:#0b7a5d}
+
+.empty{padding:26px 16px;text-align:center;color:var(--muted);font-size:13px}
+svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.hidden{display:none!important}
+
+.wan-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 15px;margin-bottom:14px;display:flex;flex-direction:column;gap:8px}
+.wan-row{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;font-size:12.5px}
+.wan-title{font-weight:700;color:var(--ink);display:inline-flex;align-items:center;gap:7px}
+.wan-dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+.wan-dot.up{background:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.wan-dot.down{background:var(--danger);box-shadow:0 0 0 3px var(--danger-soft)}
+.wan-meta{font-family:var(--mono);font-size:12px;color:var(--ink)}
+.wan-muted{color:var(--muted);font-size:12px}
+.wan-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);background:var(--surface-sub);font:500 11.5px/1.2 var(--mono);color:var(--ink)}
+.wan-pill.host{border-color:#b8d7e8;background:#f0f7fb;color:#125173}
+.wan-pill.sub{border-color:#bfe3d4;background:#f1fbf7;color:#0b5d44}
+.wan-refresh{margin-left:auto;background:none;border:1px solid var(--line);border-radius:7px;padding:3px 8px;font:500 11.5px var(--sans);color:var(--muted);cursor:pointer}
+.wan-refresh:hover{border-color:var(--accent);color:var(--accent)}
+.wan-details{border-top:1px solid var(--line-soft);padding-top:7px;font-size:12px;color:var(--muted)}
+.wan-details summary{cursor:pointer;font-weight:600;color:var(--muted);user-select:none}
+.wan-details summary:hover{color:var(--ink)}
+.wan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px 14px;margin-top:8px;font-family:var(--mono);font-size:11.5px;color:var(--ink)}
+
+/* Keenetic-style Devices & DHCP tab */
+.dev-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.dev-toolbar input[type="text"]{flex:1 1 220px;max-width:340px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fbfcfd;font:13px var(--sans);color:var(--ink)}
+.dev-toolbar input[type="text"]:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent);background:#fff}
+.seg-pills{display:inline-flex;gap:4px;flex-wrap:wrap}
+.seg-pill{padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font:550 12px var(--sans);color:var(--muted);cursor:pointer;transition:background .14s,color .14s,border-color .14s}
+.seg-pill:hover{color:var(--ink);border-color:var(--accent)}
+.seg-pill.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.dev-sync{font-size:12px;color:var(--muted);margin-left:auto;display:inline-flex;align-items:center;gap:6px}
+.dev-sync.err{color:var(--danger);font-weight:600}
+.dev-row-off{opacity:.66}
+.dev-name-wrap{display:flex;align-items:center;gap:10px;min-width:0}
+.dev-dot{width:8px;height:8px;border-radius:50%;flex:none;background:#c5ccd4}
+.dev-dot.on{background:#0ca678;box-shadow:0 0 0 3px rgba(12,166,120,.14)}
+.dev-title{font-weight:600;color:var(--ink);font-size:13.5px;line-height:1.25}
+.dev-sub{display:block;font-size:11.5px;color:var(--muted);margin-top:1px}
+.dev-ip-line{display:inline-flex;align-items:center;gap:5px;font:600 13px/1.25 var(--mono);color:var(--ink)}
+.pin-ico{width:13px;height:13px;color:#1d7cc4;fill:#1d7cc4;flex:none;vertical-align:-2px}
+.dev-mac{display:block;font:400 11.5px/1.3 var(--mono);color:var(--muted);margin-top:1px}
+.dev-seg{font-size:13px;color:var(--ink);font-weight:500}
+.dev-warn-tag{display:inline-flex;align-items:center;padding:2px 6px;border-radius:5px;background:#fff4e6;color:#9a5b00;font-size:11px;font-weight:600;margin-left:5px}
+
+/* Modal popup for device Mihomo policy */
+.modal-backdrop{position:fixed;inset:0;z-index:60;background:rgba(15,23,32,.42);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:18px}
+.modal-card{width:100%;max-width:520px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.22);padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+.modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.modal-head h3{margin:0;font-size:15.5px;font-weight:700;color:var(--ink)}
+.modal-sub{font:500 12px/1.35 var(--mono);color:var(--muted);margin-top:3px}
+.modal-close{background:none;border:1px solid transparent;border-radius:7px;width:30px;height:30px;display:grid;place-items:center;font-size:18px;line-height:1;color:var(--muted);cursor:pointer}
+.modal-close:hover{background:var(--surface-sub);color:var(--ink);border-color:var(--line)}
+.modal-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:10px;border-top:1px solid var(--line-soft);flex-wrap:wrap}
+
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M12 2 4 6v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V6l-8-4Z"/><path d="M9 12l2 2 4-4"/></svg>
+      </span>
+      <h1>MihomoCraze</h1>
+      <span class="status-pill" id="coreStatus"><span class="status-dot"></span>загрузка…</span>
+    </div>
+    <div class="top-actions">
+      <a class="btn" href="http://192.168.1.107:9090/ui/" target="_blank" rel="noopener noreferrer">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
+        Zashboard
+      </a>
+      <button class="btn" id="btnApply" type="button">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+        Применить
+      </button>
+      <form method="post" action="/logout" style="margin:0">
+        <button class="btn" type="submit">Выход</button>
+      </form>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="layout">
+  <div class="main-col">
+  <section class="wan-card" id="wanCard" aria-label="WAN PPPoE и TPROXY">
+    <div class="wan-row">
+      <span class="wan-title"><span class="wan-dot" id="wanDot"></span>WAN / PPPoE</span>
+      <span class="badge badge-idle" id="wanState">проверяю…</span>
+      <span class="wan-meta" id="wanIp"></span>
+      <span class="wan-muted" id="wanStats"></span>
+      <button class="wan-refresh" type="button" id="wanRefreshBtn" title="Обновить WAN и TPROXY">↻</button>
+    </div>
+    <div class="wan-row" id="tpRow">
+      <span class="wan-muted" style="font-weight:600">TPROXY :7893 →</span>
+      <span id="tpChips" style="display:inline-flex;gap:6px;flex-wrap:wrap"></span>
+    </div>
+    <details class="wan-details">
+      <summary>Маршруты TPROXY, исключения и шлюзы</summary>
+      <div class="wan-grid" id="wanRoutes"></div>
+      <div class="wan-muted" style="margin-top:7px">Исключены из TPROXY: LAN/RFC1918, DNS :53, non-IPv4. Режим <code>Zapret2</code>/<code>DIRECT</code> идёт через <code>nfqws2</code> (0 МБ VPN; Gemini/Antigravity исключены). Прокси: <code>192.168.1.107:7890</code>; <code>tun</code> и <code>dns</code> в Mihomo выключены.</div>
+    </details>
+  </section>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" type="button" role="tab" data-tab="tunnels">Туннели WG / AWG <span class="tab-count" id="cntTunnels">0</span></button>
+    <button class="tab" type="button" role="tab" data-tab="groups">Группы и маршруты <span class="tab-count" id="cntGroups">0</span></button>
+    <button class="tab" type="button" role="tab" data-tab="clients">Клиенты и трафик <span class="tab-count" id="cntClients">0</span></button>
+    <button class="tab" type="button" role="tab" data-tab="devices">Устройства и DHCP <span class="tab-count" id="cntDevices">0</span></button>
+    <button class="tab" type="button" role="tab" data-tab="trace">Проверка маршрута</button>
+  </nav>
+
+  <!-- TAB 1: TUNNELS -->
+  <section class="pane active" id="pane-tunnels">
+    <div class="section-bar">
+      <h2>Туннели WireGuard и AmneziaWG</h2>
+      <div class="section-bar-actions">
+        <button class="btn" id="btnPingAll" type="button">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          Проверить пинг
+        </button>
+        <button class="btn" id="btnEnableAll" type="button" title="Включить все туннели в конфиг Mihomo">Включить все</button>
+        <button class="btn" id="btnDisableAll" type="button" title="Перевести все туннели в резерв">В резерв все</button>
+        <button class="btn" id="btnToggleBatch" type="button" title="Загрузить сразу несколько .conf и обновить совпавшие по имени за 1 перезапуск">Обновить пачкой</button>
+        <button class="btn btn-primary" id="btnToggleAdd" type="button">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          Добавить .conf
+        </button>
+      </div>
+    </div>
+
+    <div class="form-panel hidden" id="addTunnelPanel">
+      <h3>Новый туннель WireGuard / AmneziaWG</h3>
+      <div class="drop-row">
+        <label class="btn btn-sm" style="cursor:pointer">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5M12 3v12"/></svg>
+          Выбрать .conf файл
+          <input type="file" id="confFile" accept=".conf,.txt" class="hidden">
+        </label>
+        <span class="muted" id="confFileName">или вставь содержимое ниже</span>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="newName">Имя туннеля</label>
+          <input id="newName" type="text" placeholder="например: TestNL-01">
+        </div>
+        <div class="field">
+          <label for="newNote">Заметка (необязательно)</label>
+          <input id="newNote" type="text" placeholder="провайдер, страна или назначение">
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px;justify-content:center">
+          <label class="check-line" style="padding:0">
+            <input id="newEnabled" type="checkbox" checked>
+            Сразу включить
+          </label>
+          <label class="check-line" style="padding:0" title="Если туннель с таким именем уже есть — обновить его параметры без сброса групп и клиентов">
+            <input id="newOverwrite" type="checkbox">
+            Обновить, если имя совпадает
+          </label>
+        </div>
+      </div>
+      <div class="field">
+        <label for="newConf">Содержимое .conf</label>
+        <textarea id="newConf" placeholder="[Interface]&#10;PrivateKey = ...&#10;Address = 10.x.x.x/32&#10;...&#10;&#10;[Peer]&#10;PublicKey = ...&#10;Endpoint = 1.2.3.4:51820"></textarea>
+      </div>
+      <div class="form-foot">
+        <span class="muted">Поддерживаются WireGuard и AmneziaWG v1 / v2 (Jc/Jmin/Jmax/S1–S4/H1–H4/i1–i5).</span>
+        <div style="display:flex;gap:8px">
+          <button class="btn" id="btnCancelAdd" type="button">Отмена</button>
+          <button class="btn btn-primary" id="btnSaveTunnel" type="button">Добавить и применить</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-panel hidden" id="replaceTunnelPanel">
+      <h3>Заменить / обновить туннель <code id="repOrigLabel"></code></h3>
+      <div class="muted" style="font-size:12px;margin-bottom:10px">
+        Все привязки в группах и клиентах сохранятся автоматически (при переименовании обновятся сами).
+      </div>
+      <div class="form-grid" style="grid-template-columns:1.2fr 1fr .6fr 1fr .6fr">
+        <div class="field">
+          <label for="repNewName">Имя (можно оставить)</label>
+          <input id="repNewName" type="text">
+        </div>
+        <div class="field">
+          <label for="repServer">Endpoint IP / хост</label>
+          <input id="repServer" type="text" placeholder="1.2.3.4">
+        </div>
+        <div class="field">
+          <label for="repPort">Порт</label>
+          <input id="repPort" type="number" min="1" max="65535">
+        </div>
+        <div class="field">
+          <label for="repIp">IP туннеля</label>
+          <input id="repIp" type="text" placeholder="10.x.x.x">
+        </div>
+        <div class="field">
+          <label for="repMtu">MTU</label>
+          <input id="repMtu" type="number" min="1200" max="1420">
+        </div>
+      </div>
+      <div class="form-grid" style="grid-template-columns:1fr auto">
+        <div class="field">
+          <label for="repNote">Заметка</label>
+          <input id="repNote" type="text" placeholder="необязательно">
+        </div>
+        <label class="check-line">
+          <input id="repEnabled" type="checkbox" checked>
+          Включён
+        </label>
+      </div>
+      <div class="drop-row" style="margin-top:4px">
+        <label class="btn btn-sm" style="cursor:pointer">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5M12 3v12"/></svg>
+          Загрузить новый .conf
+          <input type="file" id="repConfFile" accept=".conf,.txt" class="hidden">
+        </label>
+        <span class="muted" id="repConfFileName">необязательно: если вставить .conf — заменятся адрес, ключи и AWG</span>
+      </div>
+      <div class="field">
+        <textarea id="repConf" style="min-height:90px" placeholder="Оставь пустым, чтобы изменить только поля выше, или вставь новый .conf целиком"></textarea>
+      </div>
+      <div class="form-foot">
+        <span class="muted">Сохранение чисто перезапустит Mihomo (без утечки сокетов).</span>
+        <div style="display:flex;gap:8px">
+          <button class="btn" id="btnCancelReplace" type="button">Отмена</button>
+          <button class="btn btn-primary" id="btnSaveReplace" type="button">Обновить туннель</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-panel hidden" id="batchTunnelPanel">
+      <h3>Пакетное обновление туннелей из .conf</h3>
+      <div class="drop-row">
+        <label class="btn btn-sm" style="cursor:pointer">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5M12 3v12"/></svg>
+          Выбрать несколько .conf файлов
+          <input type="file" id="batchFiles" accept=".conf,.txt" multiple class="hidden">
+        </label>
+        <label class="check-line" style="padding:0;font-size:12.5px">
+          <input id="batchAddMissing" type="checkbox">
+          Добавлять новые, если имени нет в списке
+        </label>
+      </div>
+      <div id="batchPreview" class="muted" style="font-size:12.5px;margin-top:8px">Сопоставление идёт по имени файла (без <code>.conf</code>). Привязки в группах и клиентах сохраняются.</div>
+      <div class="form-foot">
+        <span class="muted" id="batchSummary">Файлы не выбраны</span>
+        <div style="display:flex;gap:8px">
+          <button class="btn" id="btnCancelBatch" type="button">Закрыть</button>
+          <button class="btn btn-primary" id="btnApplyBatch" type="button" disabled>Применить все</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Туннель</th>
+              <th>Endpoint</th>
+              <th>IP / MTU</th>
+              <th>Протокол</th>
+              <th>Пинг (generate_204)</th>
+              <th style="text-align:right">Действия</th>
+            </tr>
+          </thead>
+          <tbody id="tunnelsBody">
+            <tr><td colspan="6" class="empty">Загрузка…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: GROUPS & RULES -->
+  <section class="pane" id="pane-groups">
+    <div class="section-bar sticky-bar" id="groupsStickyBar">
+      <h2>
+        Приоритет групп и маршрутов (сверху вниз)
+        <span class="badge badge-dirty hidden" id="dirtyBadge">есть несохранённые изменения</span>
+      </h2>
+      <div class="section-bar-actions">
+        <label class="check-line" style="padding:0;font-size:12px" title="Закрыть старые keep-alive TCP соединения, чтобы браузер сразу пошёл по обновлённым группам"><input id="chkCloseOnSave" type="checkbox" checked> Сбросить старые соед.</label>
+        <button class="btn" id="btnToggleNewGroup" type="button">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          Новая группа
+        </button>
+        <button class="btn btn-primary" id="btnSaveGroups" type="button">Сохранить и применить группы</button>
+      </div>
+    </div>
+
+    <div class="form-panel hidden" id="newGroupPanel">
+      <h3>Создать группу маршрутизации</h3>
+      <div class="form-grid">
+        <div class="field">
+          <label for="ngName">Название группы (без запятых)</label>
+          <input id="ngName" type="text" placeholder="например: Работа-EU или Строго-NL">
+        </div>
+        <div class="field">
+          <label for="ngMode">Политика</label>
+          <select id="ngMode">
+            <option value="fallback">Авто-резерв (fallback)</option>
+            <option value="balance">Баланс (sticky-sessions)</option>
+            <option value="urltest">Мин. пинг (url-test)</option>
+            <option value="strict">Строго 1 туннель (REJECT при падении)</option>
+            <option value="direct">Напрямую (DIRECT)</option>
+            <option value="zapret">Zapret2 (DPI-обход, 0 МБ VPN)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="ngPos">Позиция</label>
+          <select id="ngPos">
+            <option value="top">В начало (высший приоритет)</option>
+            <option value="bottom" selected>В конец (перед MATCH)</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-foot">
+        <label class="check-line" style="padding:0"><input id="ngStrict" type="checkbox"> Без отката (REJECT)</label>
+        <div style="display:flex;gap:8px">
+          <button class="btn" id="btnCancelNewGroup" type="button">Отмена</button>
+          <button class="btn btn-primary" id="btnCreateGroup" type="button">Добавить в список</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="groups-list" id="groupsList"></div>
+
+    <div class="section-bar" style="margin-top:24px">
+      <h2>Списки доменов и подсетей (rule-providers)</h2>
+      <div class="section-bar-actions">
+        <button class="btn btn-sm" id="btnToggleNewRule" type="button">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          Новый список
+        </button>
+      </div>
+    </div>
+
+    <div class="form-panel hidden" id="newRulePanel">
+      <h3>Создать новый список</h3>
+      <div class="form-grid" style="grid-template-columns:1fr 1fr">
+        <div class="field">
+          <label for="nrName">Имя списка (латиница, цифры, - и _)</label>
+          <input id="nrName" type="text" placeholder="например: my-banks или streaming-eu">
+        </div>
+        <div class="field">
+          <label for="nrGroup">Сразу прикрепить к группе</label>
+          <select id="nrGroup"></select>
+        </div>
+      </div>
+      <div class="form-grid" style="grid-template-columns:1fr 1fr">
+        <div class="field">
+          <label for="nrDomains">Домены (по одному в строке)</label>
+          <textarea id="nrDomains" style="min-height:105px" placeholder="youtube.com&#10;claude.ai&#10;instagram.com"></textarea>
+        </div>
+        <div class="field">
+          <label for="nrIps">IP и подсети (по одной в строке)</label>
+          <textarea id="nrIps" style="min-height:105px" placeholder="1.2.3.4&#10;103.21.244.0/22"></textarea>
+        </div>
+      </div>
+      <div class="form-foot">
+        <span class="muted">Просто пиши домен или IP — формат Mihomo подставится сам.</span>
+        <div style="display:flex;gap:8px">
+          <button class="btn" id="btnCancelNewRule" type="button">Отмена</button>
+          <button class="btn btn-primary" id="btnCreateRule" type="button">Создать список</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="freeRulesWrap" class="hidden" style="margin-bottom:12px">
+      <div class="sub-label" style="margin-bottom:6px">Свободные списки (не прикреплены ни к одной группе):</div>
+      <div class="chip-row" id="freeRulesChips"></div>
+    </div>
+
+    <div class="form-panel" id="matchPanel" style="margin-top:14px;padding:14px 16px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <div>
+          <h3 style="margin:0 0 3px">Финальное правило (<code>MATCH / *</code>)</h3>
+          <div class="muted" style="font-size:12px">Куда уходит трафик, который не попал ни в одну группу выше.</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <label class="check-line" style="padding:0"><input type="checkbox" id="optRuDirect"> РФ напрямую (<code>.ru/.su/.рф</code><span id="geoipTag"></span>)</label>
+          <select id="optMatchTarget" class="inline-select" aria-label="Цель MATCH"></select>
+          <label class="check-line" style="padding:0"><input type="checkbox" id="optMatchClose"> Сбросить старые соед.</label>
+          <button type="button" class="btn btn-primary" id="btnSaveMatch">Применить</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sub-label" style="margin-bottom:6px">Все списки (клик открывает редактор и переименование):</div>
+    <div class="chip-row" id="allRulesChips"></div>
+
+    <div class="rule-editor hidden" id="ruleEditor">
+      <div class="section-bar" style="margin-bottom:6px">
+        <h3 id="ruleEditorTitle">Список</h3>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-sm btn-danger" id="btnDeleteRule" type="button">Удалить список</button>
+          <button class="btn btn-sm" id="btnCloseRule" type="button">Закрыть</button>
+        </div>
+      </div>
+      <div class="rename-bar">
+        <span class="muted" style="font-weight:600">Переименовать:</span>
+        <input id="ruleRenameInput" type="text" placeholder="новое-имя-латиницей">
+        <button class="btn btn-sm" id="btnRenameRule" type="button">Переименовать и применить</button>
+      </div>
+      <p class="muted" style="margin:0 0 10px">Пиши просто адреса и IP по одному в строке — панель сама соберёт правила <code>DOMAIN-SUFFIX</code> и <code>IP-CIDR,...,no-resolve</code> (ссылки вида <code>https://site.com/path</code> тоже очистятся).</p>
+      <div class="form-grid" style="grid-template-columns:1fr 1fr">
+        <div class="field">
+          <label for="ruleDomains">Домены <span class="muted" id="ruleDomainsCnt"></span></label>
+          <textarea id="ruleDomains" style="min-height:220px" placeholder="youtube.com&#10;googlevideo.com"></textarea>
+        </div>
+        <div class="field">
+          <label for="ruleIps">IP и подсети <span class="muted" id="ruleIpsCnt"></span></label>
+          <textarea id="ruleIps" style="min-height:220px" placeholder="1.2.3.4&#10;103.21.244.0/22"></textarea>
+        </div>
+      </div>
+      <details id="ruleOtherWrap" style="margin-top:6px">
+        <summary class="muted" style="cursor:pointer;font-size:12px;font-weight:600">Дополнительные правила Mihomo (если есть: DOMAIN, KEYWORD, IP-CIDR6) <span id="ruleOtherCnt"></span></summary>
+        <div class="field" style="margin-top:6px">
+          <textarea id="ruleOther" style="min-height:80px" placeholder="необязательно"></textarea>
+        </div>
+      </details>
+      <div class="form-foot">
+        <span class="muted" id="ruleCountInfo"></span>
+        <button class="btn btn-primary" id="btnSaveRule" type="button">Сохранить список и применить</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: CLIENTS & LIVE TRAFFIC -->
+  <section class="pane" id="pane-clients">
+    <div class="section-bar">
+      <h2>
+        Клиенты и живой трафик
+        <span class="conn-stats" id="connTotals"></span>
+      </h2>
+      <div class="section-bar-actions">
+        <label class="check-line" style="padding:0;font-size:12.5px"><input id="chkAutoRefresh" type="checkbox" checked> Авто 2 с</label>
+        <button class="btn btn-sm" id="btnRefreshConns" type="button">Обновить</button>
+        <button class="btn btn-sm" id="btnCloseAllConns" type="button" title="Закрыть все текущие соединения, чтобы новые сразу пошли по актуальным правилам">Сбросить соед.</button>
+        <button class="btn btn-primary btn-sm" id="btnToggleClientForm" type="button">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          Добавить клиента
+        </button>
+      </div>
+    </div>
+
+    <div class="notice" style="margin-bottom:14px">
+      <div>
+        Видны все устройства через прокси <code>:7890</code> и прозрачный <code>TPROXY :7893</code>: <code>LAN 192.168.1.0/24</code> (для <code>.106</code> — только Telegram), <code>VLAN 4 192.168.7.0/24</code> и <code>wg0 192.168.8.0/24</code>.
+        Политика клиента (<code>SRC-IP-CIDR</code>) применяется <b>поверх общих списков доменов</b>. Синяя булавка означает, что IP закреплён за MAC в <code>dnsmasq</code>.
+      </div>
+    </div>
+
+    <div class="form-panel hidden" id="clientFormPanel">
+      <h3 id="clientFormTitle">Карточка клиента</h3>
+      <div class="form-grid" style="grid-template-columns:1fr 1fr 1fr">
+        <div class="field">
+          <label for="clIp">IP или подсеть (IPv4)</label>
+          <input id="clIp" type="text" placeholder="192.168.1.83 или 192.168.7.0/24">
+        </div>
+        <div class="field">
+          <label for="clName">Имя клиента</label>
+          <input id="clName" type="text" placeholder="Workstation, iPhone">
+        </div>
+        <div class="field">
+          <label for="clPolicy">Политика доступа</label>
+          <select id="clPolicy">
+            <option value="default">По общим спискам (по умолчанию)</option>
+            <option value="direct">Всё напрямую (DIRECT)</option>
+            <option value="group">Всё через выбранную группу</option>
+            <option value="tunnel">Всё через конкретный туннель</option>
+            <option value="reject">Заблокировать (REJECT)</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-grid" style="grid-template-columns:1fr 1fr">
+        <div class="field hidden" id="clTargetWrap">
+          <label for="clTarget" id="clTargetLabel">Цель</label>
+          <select id="clTarget"></select>
+        </div>
+        <div class="field">
+          <label for="clNote">Заметка (необязательно)</label>
+          <input id="clNote" type="text" placeholder="комментарий по устройству">
+        </div>
+      </div>
+      <div class="form-foot">
+        <button class="btn btn-sm btn-danger hidden" id="btnDeleteClient" type="button">Удалить карточку</button>
+        <div style="display:flex;gap:8px;margin-left:auto">
+          <button class="btn" id="btnCancelClient" type="button">Отмена</button>
+          <button class="btn btn-primary" id="btnSaveClient" type="button">Сохранить и применить</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="sortable" data-sort-table="clients" data-sort-key="client">Клиент<span class="sort-ind">↕</span></th>
+              <th class="sortable" data-sort-table="clients" data-sort-key="policy">Политика<span class="sort-ind">↕</span></th>
+              <th class="sortable" data-sort-table="clients" data-sort-key="proto">Протокол<span class="sort-ind">↕</span></th>
+              <th class="sortable" data-sort-table="clients" data-sort-key="domains">Активные выходы / домены<span class="sort-ind">↕</span></th>
+              <th class="sortable" data-sort-table="clients" data-sort-key="traffic">Трафик<span class="sort-ind">↕</span></th>
+              <th style="text-align:right">Действия</th>
+            </tr>
+          </thead>
+          <tbody id="clientsBody">
+            <tr><td colspan="6" class="empty">Открой вкладку для загрузки…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="conn-filter-bar">
+      <h2 style="margin:0;font-size:14.5px;font-weight:700;margin-right:auto">Живые соединения</h2>
+      <input id="connFilter" type="text" placeholder="Фильтр: IP, домен, список, туннель…">
+      <button class="btn btn-sm hidden" id="btnClearFilter" type="button">Сбросить фильтр</button>
+    </div>
+
+    <div class="panel">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="sortable" data-sort-table="conns" data-sort-key="client">Клиент<span class="sort-ind">↕</span></th>
+              <th class="sortable" data-sort-table="conns" data-sort-key="dest">Назначение<span class="sort-ind">↕</span></th>
+              <th class="sortable" data-sort-table="conns" data-sort-key="proto">Протокол<span class="sort-ind">↕</span></th>
+              <th class="sortable" data-sort-table="conns" data-sort-key="rule">Правило / список<span class="sort-ind">↕</span></th>
+              <th class="sortable" data-sort-table="conns" data-sort-key="exit">Цепочка выхода<span class="sort-ind">↕</span></th>
+              <th class="sortable" data-sort-table="conns" data-sort-key="traffic" style="text-align:right">Трафик<span class="sort-ind">↕</span></th>
+            </tr>
+          </thead>
+          <tbody id="connsBody">
+            <tr><td colspan="6" class="empty">Нет активных соединений</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: DEVICES & DHCP RESERVATIONS -->
+  <section class="pane" id="pane-devices">
+    <div class="section-bar">
+      <h2>Устройства и фиксация MAC → IP</h2>
+      <div class="section-bar-actions">
+        <button class="btn btn-sm" id="btnRefreshDevices" type="button">Обновить</button>
+        <button class="btn btn-primary btn-sm" id="btnOpenPinNew" type="button">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          Закрепить MAC → IP
+        </button>
+      </div>
+    </div>
+
+    <div class="notice" style="margin-bottom:12px">
+      <div>
+        Для <b>LAN 1.x</b> (пул <code id="dhcpPoolLbl">192.168.1.33–192.168.1.152</code>) привязки пишутся прямо в <code>/etc/dnsmasq.d/lan-dhcp.conf</code> на <code>.107</code> с проверкой <code>dnsmasq --test</code>.
+        Для <b>VLAN 4 · 7.x</b> DHCP обслуживается внешним роутером — здесь можно переименовывать устройства и открывать их политику Mihomo.
+      </div>
+    </div>
+
+    <div class="form-panel hidden" id="dhcpFormPanel">
+      <h3 id="dhcpFormTitle">Закрепить адрес в LAN (192.168.1.x)</h3>
+      <div class="form-grid" style="grid-template-columns:1fr 1fr 1fr">
+        <div class="field">
+          <label for="dhMac">MAC-адрес</label>
+          <input id="dhMac" type="text" placeholder="aa:bb:cc:dd:ee:ff" class="mono">
+        </div>
+        <div class="field">
+          <label for="dhIp">Фиксированный IPv4 (192.168.1.2–254)</label>
+          <input id="dhIp" type="text" placeholder="192.168.1.33" class="mono">
+        </div>
+        <div class="field">
+          <label for="dhName">Название устройства</label>
+          <input id="dhName" type="text" placeholder="ApplTV, WIN-10, ТВ зал">
+        </div>
+      </div>
+      <div class="form-grid" style="grid-template-columns:1fr">
+        <div class="field">
+          <label for="dhNote">Заметка (необязательно)</label>
+          <input id="dhNote" type="text" placeholder="комментарий">
+        </div>
+      </div>
+      <div class="form-foot">
+        <button class="btn btn-sm btn-danger hidden" id="btnDhUnpinForm" type="button">Открепить</button>
+        <div style="display:flex;gap:8px;margin-left:auto">
+          <button class="btn" id="btnDhCancel" type="button">Отмена</button>
+          <button class="btn btn-primary" id="btnDhSave" type="button">Закрепить и применить</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="dev-toolbar">
+      <input id="devFilter" type="text" placeholder="Фильтр: имя, IP, MAC, сегмент…">
+      <div class="seg-pills" id="devSegPills">
+        <button type="button" class="seg-pill active" data-seg="all">Все</button>
+        <button type="button" class="seg-pill" data-seg="lan1">LAN 1.x</button>
+        <button type="button" class="seg-pill" data-seg="vlan4">VLAN 4 · 7.x</button>
+        <button type="button" class="seg-pill" data-seg="pinned">Закреплённые</button>
+        <button type="button" class="seg-pill" data-seg="online">В сети</button>
+      </div>
+      <span class="dev-sync" id="devSyncStatus">загрузка…</span>
+    </div>
+
+    <div class="panel">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="sortable" data-sort-table="devices" data-sort-key="client">Клиент<span class="sort-ind">↕</span></th>
+              <th class="sortable" data-sort-table="devices" data-sort-key="ip">Адрес<span class="sort-ind">↕</span></th>
+              <th class="sortable" data-sort-table="devices" data-sort-key="segment">Сегмент<span class="sort-ind">↕</span></th>
+              <th class="sortable" data-sort-table="devices" data-sort-key="status">Подключение<span class="sort-ind">↕</span></th>
+              <th class="sortable" data-sort-table="devices" data-sort-key="policy">Политика<span class="sort-ind">↕</span></th>
+              <th style="text-align:right">Действия</th>
+            </tr>
+          </thead>
+          <tbody id="devicesBody">
+            <tr><td colspan="6" class="empty">Открой вкладку для загрузки…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: TRACE -->
+  <section class="pane" id="pane-trace">
+    <div class="section-bar">
+      <h2>Куда пойдёт домен или IP</h2>
+    </div>
+    <div class="trace-box">
+      <form class="trace-form" id="traceForm">
+        <input id="traceInput" type="text" placeholder="gemini.google.com, instagram.com, avito.ru" autocomplete="off">
+        <input id="traceSrcIp" type="text" placeholder="IP клиента (необязательно)" style="flex:0 1 200px" autocomplete="off">
+        <button class="btn btn-primary" type="submit">Проверить</button>
+      </form>
+      <div id="traceOut"></div>
+    </div>
+  </section>
+  </div><!-- /.main-col -->
+
+  <aside class="help-aside" aria-label="Справка по панели">
+    <h2>
+      <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2-3 4"/><path d="M12 17h.01"/></svg>
+      Справка
+    </h2>
+
+    <div class="help-block">
+      <h3>Политики групп</h3>
+      <ul class="help-list">
+        <li><b>Авто-резерв (fallback)</b> — <span>проверяет туннели каждые <b>45 с</b> (<code>generate_204</code>) и всегда берёт <b>первый живой</b> по порядку. Упал первый → уходит на второй; поднялся первый → возвращается.</span></li>
+        <li><b>Мин. пинг (url-test)</b> — <span>раз в <b>60 с</b> замеряет задержку и отправляет <b>весь трафик группы</b> в один самый быстрый узел (переключение при выигрыше &gt; <b>50 мс</b>).</span></li>
+        <li><b>Баланс (sticky-sessions)</b> — <span>проверка раз в <b>60 с</b>. Распределяет <b>разные сайты</b> между всеми живыми туннелями группы, но один домен/сессию держит на том же туннеле, чтобы не «прыгал» IP.</span></li>
+        <li><b>Строго 1 (strict)</b> — <span>только первый отмеченный туннель; при падении возвращает <code>REJECT</code> (без утечки региона).</span></li>
+        <li><b>Напрямую (DIRECT)</b> — <span>мимо туннелей, через провайдера.</span></li>
+        <li><b>Zapret2</b> — <span>идёт напрямую через <code>nfqws2</code> (<code>queue 300</code>, 0 МБ трафика туннелей). Работает строго по hostlist YouTube/Discord; Gemini/Antigravity в исключениях.</span></li>
+      </ul>
+    </div>
+
+    <div class="help-block">
+      <h3>Мин. пинг vs Баланс</h3>
+      <table class="help-cmp">
+        <thead>
+          <tr><th>Критерий</th><th>Мин. пинг</th><th>Баланс</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Выбор</td><td>1 самый быстрый для всех</td><td>Все живые по очереди/хэшу</td></tr>
+          <tr><td>Нагрузка</td><td>На одном туннеле</td><td>Распределена</td></tr>
+          <tr><td>Сессия сайта</td><td>Меняется при смене лидера</td><td>Фиксирована (sticky)</td></tr>
+          <tr><td>Когда лучше</td><td>1 быстрый канал / Gemini</td><td>Много сайтов сразу / YouTube</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="help-block">
+      <h3>Приоритет маршрутов</h3>
+      <ul class="help-list">
+        <li><span>Группы проверяются <b>сверху вниз</b> (<code>#1 → #N</code>). Первое совпадение выигрывает.</span></li>
+        <li><span>Внутри группы списки проверяются <b>слева направо</b> (<code>← / →</code>).</span></li>
+        <li><span>Что не попало ни в одну группу — уходит в <code>MATCH → DIRECT</code>.</span></li>
+        <li><span>Галочка <b>Без отката</b> ставит <code>REJECT</code>, если отмеченные туннели легли.</span></li>
+      </ul>
+    </div>
+
+    <div class="help-block">
+      <h3>Клиенты и политики</h3>
+      <ul class="help-list">
+        <li><b>По общим спискам</b> — <span>клиент идёт по группам сверху вниз.</span></li>
+        <li><b>Личная политика</b> — <span><code>SRC-IP-CIDR</code> по IP (или подсети <code>192.168.7.0/24</code>) срабатывает <b>раньше</b> списков доменов, но LAN всегда идёт напрямую.</span></li>
+        <li><span>В живых соединениях видно: кто, какой домен, <code>tcp/udp</code>, правило и конкретный туннель выхода.</span></li>
+      </ul>
+    </div>
+
+    <div class="help-block">
+      <h3>Туннели и пинги</h3>
+      <ul class="help-list">
+        <li><b>В резерв</b> — <span>выключает туннель из <code>config.yaml</code>. Не включай одновременно дубликаты активных WG-ключей на другом роутере.</span></li>
+        <li><b>Кэш пингов</b> — <span>результаты замера сохраняются на <code>.107</code> до следующего теста и <b>не сбрасываются</b> при переводе туннелей в резерв.</span></li>
+        <li><span>Правки вступают в силу только после <b>mihomo -t</b>; при ошибке идёт авто-откат.</span></li>
+      </ul>
+    </div>
+  </aside>
+  </div><!-- /.layout -->
+</main>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-backdrop hidden" id="policyModal" role="dialog" aria-modal="true" aria-labelledby="pmTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <h3 id="pmTitle">Политика устройства</h3>
+        <div class="modal-sub" id="pmMeta"></div>
+      </div>
+      <button class="modal-close" type="button" id="pmClose" aria-label="Закрыть">×</button>
+    </div>
+    <div class="form-grid" style="grid-template-columns:1fr 1fr">
+      <div class="field">
+        <label for="pmIp">IP-адрес (SRC-IP-CIDR)</label>
+        <input id="pmIp" type="text" class="mono">
+      </div>
+      <div class="field">
+        <label for="pmName">Имя карточки</label>
+        <input id="pmName" type="text" placeholder="WIN-10, ApplTV">
+      </div>
+    </div>
+    <div class="field">
+      <label for="pmPolicy">Политика доступа</label>
+      <select id="pmPolicy">
+        <option value="default">По общим спискам (по умолчанию)</option>
+        <option value="direct">Всё напрямую (DIRECT)</option>
+        <option value="group">Всё через выбранную группу</option>
+        <option value="tunnel">Всё через конкретный туннель</option>
+        <option value="reject">Заблокировать (REJECT)</option>
+      </select>
+    </div>
+    <div class="field hidden" id="pmTargetWrap">
+      <label for="pmTarget" id="pmTargetLabel">Цель</label>
+      <select id="pmTarget"></select>
+    </div>
+    <div class="field">
+      <label for="pmNote">Заметка (необязательно)</label>
+      <input id="pmNote" type="text" placeholder="комментарий по устройству">
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-sm btn-danger hidden" id="pmDelete" type="button">Удалить карточку</button>
+      <div style="display:flex;gap:8px;margin-left:auto">
+        <button class="btn" id="pmCancel" type="button">Отмена</button>
+        <button class="btn btn-primary" id="pmSave" type="button">Сохранить и применить</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  let state = { tunnels: [], groups: [], rules: {}, clients: [] };
+  let liveConns = { connections: [], clients: [], downloadTotal: 0, uploadTotal: 0, count: 0 };
+  let activeRule = null;
+  let editingClientIp = '';
+  let dirtyGroups = false;
+  let dragGroupIdx = null;
+  let toastTimer = null;
+  let connTimer = null;
+  let currentTab = 'tunnels';
+
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  function setDirty(v) {
+    dirtyGroups = v;
+    $('#dirtyBadge').classList.toggle('hidden', !v);
+    const sb = $('#groupsStickyBar');
+    if (sb) sb.classList.toggle('is-dirty', !!v);
+  }
+  window.addEventListener('beforeunload', (e) => {
+    if (!dirtyGroups) return;
+    e.preventDefault();
+    e.returnValue = '';
+  });
+  function syncTopbarHeight() {
+    const tb = document.querySelector('.topbar');
+    if (tb) document.documentElement.style.setProperty('--topbar-h', tb.getBoundingClientRect().height + 'px');
+  }
+  window.addEventListener('resize', syncTopbarHeight);
+  setTimeout(syncTopbarHeight, 0);
+
+  function toast(msg, kind = 'ok') {
+    const el = $('#toast');
+    el.textContent = msg;
+    el.className = 'toast show ' + kind;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), kind === 'err' ? 6500 : 3800);
+  }
+
+  async function api(url, opts = {}) {
+    const r = await fetch(url, {
+      credentials: 'same-origin',
+      headers: opts.body ? { 'Content-Type': 'application/json' } : {},
+      ...opts,
+      body: opts.body ? JSON.stringify(opts.body) : undefined,
+    });
+    const j = await r.json().catch(() => ({ ok: false, error: `HTTP ${r.status}` }));
+    if (r.status === 401) { location.reload(); throw new Error('auth'); }
+    if (!r.ok || j.ok === false) throw new Error(j.error || `HTTP ${r.status}`);
+    return j;
+  }
+
+  // Tabs
+  function stopConnPoll() {
+    if (connTimer) { clearInterval(connTimer); connTimer = null; }
+  }
+  function syncConnPoll() {
+    stopConnPoll();
+    if (currentTab === 'clients' && $('#chkAutoRefresh').checked) {
+      connTimer = setInterval(() => {
+        if (currentTab === 'clients' && !document.hidden) loadConns(true);
+      }, 2000);
+    }
+  }
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentTab = btn.dataset.tab;
+      document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.pane').forEach(p => p.classList.toggle('active', p.id === 'pane-' + currentTab));
+      if (currentTab === 'clients') loadConns(false);
+      if (currentTab === 'devices') loadDevices(false);
+      syncConnPoll();
+    });
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && currentTab === 'clients') loadConns(true);
+  });
+
+  function renderHeader() {
+    const el = $('#coreStatus');
+    if (state.mihomo_ok) {
+      el.className = 'status-pill';
+      el.innerHTML = `<span class="status-dot"></span>Mihomo ${esc(state.mihomo_version || 'online')}`;
+    } else {
+      el.className = 'status-pill bad';
+      el.innerHTML = `<span class="status-dot"></span>Mihomo недоступен`;
+    }
+    $('#cntTunnels').textContent = state.tunnels.filter(t => t.enabled).length + '/' + state.tunnels.length;
+    $('#cntGroups').textContent = state.groups.length;
+    const actC = (liveConns.clients || []).filter(c => c.active).length;
+    $('#cntClients').textContent = actC || (state.clients || []).length;
+  }
+
+  function renderTunnels() {
+    const tb = $('#tunnelsBody');
+    if (!state.tunnels.length) {
+      tb.innerHTML = '<tr><td colspan="6" class="empty">Туннели ещё не добавлены. Нажми «Добавить .conf».</td></tr>';
+      return;
+    }
+    tb.innerHTML = state.tunnels.map(t => {
+      let pingHtml = '<span class="badge badge-idle">не проверен</span>';
+      const tsHtml = t.ping_ts ? `<span class="ping-ts" title="Время последнего замера">${esc(t.ping_ts)}</span>` : '';
+      const cachedCls = t.ping_cached ? ' badge-cached' : '';
+      const cachedTitle = t.ping_cached ? ' title="Сохранённый результат последнего теста (до следующего замера)"' : '';
+      if (t.delay && t.delay > 0) {
+        pingHtml = `<span class="ping-cell"><span class="badge badge-ok${cachedCls}"${cachedTitle}>${esc(t.delay)} ms</span>${tsHtml}</span>`;
+      } else if (t.alive === false) {
+        pingHtml = `<span class="ping-cell"><span class="badge badge-bad${cachedCls}"${cachedTitle}>timeout</span>${tsHtml}</span>`;
+      } else if (!t.enabled) {
+        pingHtml = '<span class="badge badge-idle">резерв</span>';
+      }
+      const awgLabel = t.has_awg ? ((t.awg_summary || '').startsWith('v2 ') ? 'AWG v2' : 'AWG') : 'WG';
+      const proto = t.has_awg
+        ? `<span class="badge badge-awg" title="${esc(t.awg_summary)}">${awgLabel}</span>`
+        : '<span class="badge badge-idle">WG</span>';
+      return `<tr class="${t.enabled ? '' : 'tunnel-disabled'}">
+        <td>
+          <div class="name-cell">
+            <span class="name-main">${esc(t.name)} ${t.enabled ? '' : '<span class="badge badge-standby">выкл</span>'}</span>
+            ${t.note ? `<span class="muted">${esc(t.note)}</span>` : ''}
+          </div>
+        </td>
+        <td class="mono">${esc(t.server)}:${esc(t.port)}</td>
+        <td class="mono">${esc(t.ip)} <span class="muted">mtu ${esc(t.mtu)}</span></td>
+        <td>${proto}${t.has_psk ? ' <span class="badge badge-idle">PSK</span>' : ''}</td>
+        <td>${pingHtml}</td>
+        <td style="text-align:right;white-space:nowrap">
+          <button class="btn btn-sm" data-act="replace" data-name="${esc(t.name)}" title="Обновить адрес, ключи или заменить .conf без сброса групп и клиентов">Заменить</button>
+          <button class="btn btn-sm" data-act="toggle" data-name="${esc(t.name)}" data-en="${t.enabled ? 0 : 1}">${t.enabled ? 'В резерв' : 'Включить'}</button>
+          <button class="btn btn-sm btn-danger" data-act="del" data-name="${esc(t.name)}">Удалить</button>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  const MODE_OPTIONS = [
+    ['direct', 'Напрямую (DIRECT)'],
+    ['zapret', 'Zapret2 (DPI-обход, 0 МБ VPN)'],
+    ['strict', 'Строго 1 туннель (REJECT при падении)'],
+    ['fallback', 'Авто-резерв (fallback)'],
+    ['urltest', 'Мин. пинг (url-test)'],
+    ['balance', 'Баланс (sticky-sessions)'],
+  ];
+
+  function renderGroups() {
+    const activeNames = state.tunnels.filter(t => t.enabled).map(t => t.name);
+    const allRuleNames = Object.keys(state.rules).sort();
+    const usedRules = new Set();
+    state.groups.forEach(g => (g.rules || []).forEach(r => usedRules.add(r)));
+    const freeRules = allRuleNames.filter(r => !usedRules.has(r));
+
+    const list = $('#groupsList');
+    const activeSet = new Set(activeNames);
+    list.innerHTML = state.groups.map((g, idx) => {
+      const needsTunnels = !['direct', 'zapret'].includes(g.mode);
+      const staleStandby = (g.tunnels || []).filter(nm => !activeSet.has(nm));
+      let tChips = '<span class="muted">Туннели не используются</span>';
+      if (needsTunnels) {
+        const activeHtml = activeNames.map(nm => {
+          const chk = (g.tunnels || []).includes(nm) ? 'checked' : '';
+          return `<label class="chip"><input type="checkbox" data-gidx="${idx}" data-tname="${esc(nm)}" ${chk}>${esc(nm)}</label>`;
+        }).join('');
+        const standbyHtml = staleStandby.map(nm =>
+          `<label class="chip" style="opacity:.62;border-style:dashed" title="Этот туннель сейчас в резерве и не участвует в группе. Сними галочку, чтобы убрать из списка."><input type="checkbox" data-gidx="${idx}" data-tname="${esc(nm)}" checked>${esc(nm)} <span class="muted">(резерв)</span></label>`
+        ).join('');
+        tChips = (activeHtml || standbyHtml) ? (activeHtml + standbyHtml) : '<span class="muted">Нет включённых туннелей</span>';
+      }
+
+      const grules = g.rules || [];
+      const rChips = grules.map((rn, ridx) => `
+        <span class="chip rule-chip">
+          <button type="button" class="rule-open" data-open-rule="${esc(rn)}" title="Редактировать / переименовать список">${esc(rn)} <span class="muted">(${state.rules[rn] ?? 0})</span></button>
+          <button type="button" class="chip-act" data-rmove="${idx}:${ridx}:-1" title="Левее" ${ridx === 0 ? 'disabled' : ''}>←</button>
+          <button type="button" class="chip-act" data-rmove="${idx}:${ridx}:1" title="Правее" ${ridx === grules.length - 1 ? 'disabled' : ''}>→</button>
+          <button type="button" class="chip-act del" data-rdetach="${idx}:${ridx}" title="Открепить список от группы">×</button>
+        </span>`).join('');
+
+      const attachOpts = allRuleNames.filter(r => !grules.includes(r));
+      const attachSelect = attachOpts.length
+        ? `<select class="inline-select" data-gattach="${idx}"><option value="">+ Прикрепить список…</option>${attachOpts.map(r => `<option value="${esc(r)}">${esc(r)} (${state.rules[r]})</option>`).join('')}</select>`
+        : '';
+
+      return `<div class="group-row" draggable="true" data-idx="${idx}">
+        <div class="group-head">
+          <span class="drag-handle" title="Перетащить группу">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/></svg>
+          </span>
+          <span class="prio-num">#${idx + 1}</span>
+          <span class="order-btns">
+            <button type="button" class="btn btn-icon" data-gmove="${idx}:-1" title="Выше (выше приоритет)" ${idx === 0 ? 'disabled' : ''}>↑</button>
+            <button type="button" class="btn btn-icon" data-gmove="${idx}:1" title="Ниже (ниже приоритет)" ${idx === state.groups.length - 1 ? 'disabled' : ''}>↓</button>
+          </span>
+          <input class="group-name-input" type="text" data-gname="${idx}" value="${esc(g.name)}" title="Кликни, чтобы переименовать группу">
+          <div class="group-now">${g.now ? `сейчас: ${esc(g.now)}` : ''}</div>
+          <div class="group-controls">
+            <select data-gmode="${idx}">
+              ${MODE_OPTIONS.map(([v, l]) => `<option value="${v}" ${g.mode === v ? 'selected' : ''}>${l}</option>`).join('')}
+            </select>
+            ${needsTunnels ? `<label class="check-line" style="padding:0;font-size:12px"><input type="checkbox" data-gstrict="${idx}" ${g.strict ? 'checked' : ''}> Без отката</label>` : ''}
+            <button type="button" class="btn btn-sm btn-danger" data-gdel="${idx}" title="Удалить группу (списки сохранятся)">Удалить</button>
+          </div>
+        </div>
+        <div class="group-sub">
+          <div class="sub-col">
+            <span class="sub-label">Списки группы (порядок = приоритет внутри группы)</span>
+            <div class="chip-row">${rChips}${attachSelect}</div>
+          </div>
+          <div class="sub-col">
+            <span class="sub-label">Туннели группы (для «Строго 1» берётся первый отмеченный)</span>
+            <div class="chip-row">${tChips}</div>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+
+    $('#freeRulesWrap').classList.toggle('hidden', freeRules.length === 0);
+    if (typeof renderMatchSettings === 'function') renderMatchSettings();
+    $('#freeRulesChips').innerHTML = freeRules.map(rn =>
+      `<span class="chip rule-chip free"><button type="button" class="rule-open" data-open-rule="${esc(rn)}">${esc(rn)} <span class="muted">(${state.rules[rn]})</span></button></span>`
+    ).join('');
+
+    $('#allRulesChips').innerHTML = allRuleNames.map(rn =>
+      `<span class="chip rule-chip ${usedRules.has(rn) ? '' : 'free'}"><button type="button" class="rule-open" data-open-rule="${esc(rn)}">${esc(rn)} <span class="muted">(${state.rules[rn]})</span></button></span>`
+    ).join('');
+
+    // Populate target group select in New Rule form
+    const nrSel = $('#nrGroup');
+    if (nrSel) {
+      const prev = nrSel.value;
+      nrSel.innerHTML = '<option value="">— оставить свободным —</option>' +
+        state.groups.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('');
+      if (prev) nrSel.value = prev;
+    }
+  }
+
+  function renderAll() {
+    renderHeader();
+    renderTunnels();
+    renderGroups();
+  }
+
+  async function load() {
+    try {
+      state = await api('/api/state');
+      setDirty(false);
+      renderAll();
+    } catch (e) {
+      if (e.message !== 'auth') toast(e.message, 'err');
+    }
+  }
+
+  // Drag & drop reorder for groups
+  const gList = $('#groupsList');
+  gList.addEventListener('dragstart', (e) => {
+    const row = e.target.closest('.group-row');
+    if (!row || e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'BUTTON') {
+      e.preventDefault();
+      return;
+    }
+    dragGroupIdx = +row.dataset.idx;
+    row.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+  });
+  gList.addEventListener('dragover', (e) => {
+    const row = e.target.closest('.group-row');
+    if (!row || dragGroupIdx === null) return;
+    e.preventDefault();
+    gList.querySelectorAll('.group-row').forEach(r => r.classList.toggle('drag-over', r === row && +r.dataset.idx !== dragGroupIdx));
+  });
+  gList.addEventListener('dragleave', (e) => {
+    const row = e.target.closest('.group-row');
+    if (row) row.classList.remove('drag-over');
+  });
+  gList.addEventListener('drop', (e) => {
+    const row = e.target.closest('.group-row');
+    gList.querySelectorAll('.group-row').forEach(r => r.classList.remove('drag-over', 'dragging'));
+    if (!row || dragGroupIdx === null) return;
+    e.preventDefault();
+    const targetIdx = +row.dataset.idx;
+    if (targetIdx !== dragGroupIdx) {
+      const [moved] = state.groups.splice(dragGroupIdx, 1);
+      state.groups.splice(targetIdx, 0, moved);
+      setDirty(true);
+      renderGroups();
+    }
+    dragGroupIdx = null;
+  });
+  gList.addEventListener('dragend', () => {
+    dragGroupIdx = null;
+    gList.querySelectorAll('.group-row').forEach(r => r.classList.remove('drag-over', 'dragging'));
+  });
+
+  // Group buttons & inputs
+  gList.addEventListener('click', (e) => {
+    const gm = e.target.closest('button[data-gmove]');
+    if (gm) {
+      const [i, delta] = gm.dataset.gmove.split(':').map(Number);
+      const ni = i + delta;
+      if (ni >= 0 && ni < state.groups.length) {
+        const tmp = state.groups[i];
+        state.groups[i] = state.groups[ni];
+        state.groups[ni] = tmp;
+        setDirty(true);
+        renderGroups();
+      }
+      return;
+    }
+    const gd = e.target.closest('button[data-gdel]');
+    if (gd) {
+      const i = +gd.dataset.gdel;
+      const g = state.groups[i];
+      if (!confirm(`Удалить группу «${g.name}»? Привязанные списки сохранятся в «Свободных».`)) return;
+      state.groups.splice(i, 1);
+      setDirty(true);
+      renderGroups();
+      return;
+    }
+    const rm = e.target.closest('button[data-rmove]');
+    if (rm) {
+      const [gi, ri, delta] = rm.dataset.rmove.split(':').map(Number);
+      const arr = state.groups[gi].rules;
+      const nr = ri + delta;
+      if (nr >= 0 && nr < arr.length) {
+        const tmp = arr[ri];
+        arr[ri] = arr[nr];
+        arr[nr] = tmp;
+        setDirty(true);
+        renderGroups();
+      }
+      return;
+    }
+    const rd = e.target.closest('button[data-rdetach]');
+    if (rd) {
+      const [gi, ri] = rd.dataset.rdetach.split(':').map(Number);
+      state.groups[gi].rules.splice(ri, 1);
+      setDirty(true);
+      renderGroups();
+      return;
+    }
+  });
+
+  gList.addEventListener('input', (e) => {
+    if (e.target.dataset.gname !== undefined) {
+      state.groups[+e.target.dataset.gname].name = e.target.value;
+      setDirty(true);
+    }
+  });
+
+  gList.addEventListener('change', (e) => {
+    if (e.target.dataset.gmode !== undefined) {
+      const i = +e.target.dataset.gmode;
+      state.groups[i].mode = e.target.value;
+      if (e.target.value === 'strict') state.groups[i].strict = true;
+      setDirty(true);
+      renderGroups();
+    } else if (e.target.dataset.gstrict !== undefined) {
+      state.groups[+e.target.dataset.gstrict].strict = e.target.checked;
+      setDirty(true);
+    } else if (e.target.dataset.gidx !== undefined) {
+      const i = +e.target.dataset.gidx;
+      const nm = e.target.dataset.tname;
+      const arr = new Set(state.groups[i].tunnels || []);
+      if (e.target.checked) arr.add(nm); else arr.delete(nm);
+      state.groups[i].tunnels = [...arr];
+      setDirty(true);
+    } else if (e.target.dataset.gattach !== undefined) {
+      const i = +e.target.dataset.gattach;
+      const rname = e.target.value;
+      if (rname) {
+        if (!state.groups[i].rules) state.groups[i].rules = [];
+        if (!state.groups[i].rules.includes(rname)) state.groups[i].rules.push(rname);
+        setDirty(true);
+        renderGroups();
+      }
+    }
+  });
+
+  // New group panel
+  $('#btnToggleNewGroup').addEventListener('click', () => $('#newGroupPanel').classList.toggle('hidden'));
+  $('#btnCancelNewGroup').addEventListener('click', () => $('#newGroupPanel').classList.add('hidden'));
+  $('#ngMode').addEventListener('change', (e) => {
+    if (e.target.value === 'strict') $('#ngStrict').checked = true;
+  });
+  $('#btnCreateGroup').addEventListener('click', () => {
+    const name = $('#ngName').value.trim();
+    if (!name) { toast('Укажи название группы', 'err'); return; }
+    if (name.includes(',')) { toast('Запятые в названии группы запрещены', 'err'); return; }
+    if (state.groups.some(g => g.name.toLowerCase() === name.toLowerCase())) {
+      toast(`Группа «${name}» уже существует`, 'err'); return;
+    }
+    const mode = $('#ngMode').value;
+    const strict = $('#ngStrict').checked || mode === 'strict';
+    const activeNames = state.tunnels.filter(t => t.enabled).map(t => t.name);
+    const gid = 'g-' + Date.now().toString(36);
+    const ng = {
+      id: gid,
+      name,
+      mode,
+      strict,
+      rules: [],
+      tunnels: ['direct', 'zapret'].includes(mode) ? [] : activeNames.slice(0, mode === 'strict' ? 1 : activeNames.length),
+    };
+    if ($('#ngPos').value === 'top') state.groups.unshift(ng);
+    else state.groups.push(ng);
+    $('#ngName').value = '';
+    $('#ngStrict').checked = false;
+    $('#newGroupPanel').classList.add('hidden');
+    setDirty(true);
+    renderGroups();
+    renderHeader();
+    toast(`Группа «${name}» добавлена — нажми «Сохранить и применить группы»`, 'ok');
+  });
+
+  $('#btnSaveGroups').addEventListener('click', async () => {
+    const btn = $('#btnSaveGroups');
+    btn.disabled = true;
+    try {
+      const closeConns = $('#chkCloseOnSave') ? $('#chkCloseOnSave').checked : true;
+      const res = await api('/api/groups/save', { method: 'POST', body: { groups: state.groups, close_conns: closeConns } });
+      toast(res.message, 'ok');
+      await load();
+      if (currentTab === 'clients') await loadConns(true);
+    } catch (e) {
+      toast(e.message, 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // New rule panel
+  $('#btnToggleNewRule').addEventListener('click', () => $('#newRulePanel').classList.toggle('hidden'));
+  $('#btnCancelNewRule').addEventListener('click', () => $('#newRulePanel').classList.add('hidden'));
+  $('#btnCreateRule').addEventListener('click', async () => {
+    const name = $('#nrName').value.trim();
+    const domains = $('#nrDomains').value;
+    const ips = $('#nrIps').value;
+    const gid = $('#nrGroup').value;
+    if (!name) { toast('Укажи имя списка (латиница, цифры, - и _)', 'err'); return; }
+    const btn = $('#btnCreateRule');
+    btn.disabled = true;
+    try {
+      const res = await api('/api/rules/create', { method: 'POST', body: { name, domains, ips } });
+      if (gid) {
+        const g = state.groups.find(x => x.id === gid);
+        if (g) {
+          g.rules = g.rules || [];
+          g.rules.push(res.name);
+          await api('/api/groups/save', { method: 'POST', body: { groups: state.groups, close_conns: false } });
+        }
+      }
+      $('#nrName').value = '';
+      $('#nrDomains').value = '';
+      $('#nrIps').value = '';
+      $('#newRulePanel').classList.add('hidden');
+      toast(res.message, 'ok');
+      await load();
+    } catch (e) {
+      toast(e.message, 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // Rules editor + rename + delete
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('button[data-open-rule]');
+    if (!b) return;
+    const rname = b.dataset.openRule;
+    try {
+      const res = await api('/api/rules/detail?name=' + encodeURIComponent(rname));
+      activeRule = rname;
+      $('#ruleEditorTitle').textContent = `Список: ${rname}`;
+      $('#ruleRenameInput').value = rname;
+      $('#ruleDomains').value = res.domains_text ?? '';
+      $('#ruleIps').value = res.ips_text ?? '';
+      $('#ruleOther').value = res.other_text ?? '';
+      const dCnt = (res.domains || []).length;
+      const iCnt = (res.ips || []).length;
+      const oCnt = (res.other || []).length;
+      $('#ruleDomainsCnt').textContent = `(${dCnt})`;
+      $('#ruleIpsCnt').textContent = `(${iCnt})`;
+      $('#ruleOtherCnt').textContent = oCnt ? `(${oCnt})` : '';
+      $('#ruleOtherWrap').open = oCnt > 0;
+      $('#ruleCountInfo').textContent = `Всего записей: ${res.entries.length} (доменов: ${dCnt}, IP: ${iCnt}${oCnt ? `, прочих: ${oCnt}` : ''})`;
+      $('#ruleEditor').classList.remove('hidden');
+      $('#ruleEditor').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } catch (err) {
+      toast(err.message, 'err');
+    }
+  });
+
+  $('#btnCloseRule').addEventListener('click', () => $('#ruleEditor').classList.add('hidden'));
+  $('#btnSaveRule').addEventListener('click', async () => {
+    if (!activeRule) return;
+    const btn = $('#btnSaveRule');
+    btn.disabled = true;
+    try {
+      const res = await api('/api/rules/save', {
+        method: 'POST',
+        body: {
+          name: activeRule,
+          domains: $('#ruleDomains').value,
+          ips: $('#ruleIps').value,
+          other: $('#ruleOther').value,
+        },
+      });
+      toast(res.message, 'ok');
+      const det = await api('/api/rules/detail?name=' + encodeURIComponent(activeRule));
+      $('#ruleDomains').value = det.domains_text ?? '';
+      $('#ruleIps').value = det.ips_text ?? '';
+      $('#ruleOther').value = det.other_text ?? '';
+      const dCnt = (det.domains || []).length, iCnt = (det.ips || []).length, oCnt = (det.other || []).length;
+      $('#ruleDomainsCnt').textContent = `(${dCnt})`;
+      $('#ruleIpsCnt').textContent = `(${iCnt})`;
+      $('#ruleOtherCnt').textContent = oCnt ? `(${oCnt})` : '';
+      $('#ruleCountInfo').textContent = `Всего записей: ${det.entries.length} (доменов: ${dCnt}, IP: ${iCnt}${oCnt ? `, прочих: ${oCnt}` : ''})`;
+      await load();
+    } catch (e) {
+      toast(e.message, 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $('#btnRenameRule').addEventListener('click', async () => {
+    if (!activeRule) return;
+    const newName = $('#ruleRenameInput').value.trim();
+    if (!newName || newName === activeRule) return;
+    const btn = $('#btnRenameRule');
+    btn.disabled = true;
+    try {
+      const res = await api('/api/rules/rename', { method: 'POST', body: { old_name: activeRule, new_name: newName } });
+      activeRule = res.name;
+      $('#ruleEditorTitle').textContent = `Список: ${activeRule}`;
+      $('#ruleRenameInput').value = activeRule;
+      toast(res.message, 'ok');
+      await load();
+    } catch (e) {
+      toast(e.message, 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $('#btnDeleteRule').addEventListener('click', async () => {
+    if (!activeRule) return;
+    if (!confirm(`Удалить список «${activeRule}» с диска и открепить от всех групп?`)) return;
+    const btn = $('#btnDeleteRule');
+    btn.disabled = true;
+    try {
+      const res = await api('/api/rules/delete', { method: 'POST', body: { name: activeRule } });
+      activeRule = null;
+      $('#ruleEditor').classList.add('hidden');
+      toast(res.message, 'ok');
+      await load();
+    } catch (e) {
+      toast(e.message, 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // Tunnels actions
+  let replacingName = '';
+  let batchItems = [];
+
+  function openReplaceTunnel(name) {
+    const t = (state.tunnels || []).find(x => x.name === name);
+    if (!t) return;
+    replacingName = name;
+    $('#repOrigLabel').textContent = name;
+    $('#repNewName').value = t.name;
+    $('#repServer').value = t.server || '';
+    $('#repPort').value = t.port || '';
+    $('#repIp').value = t.ip || '';
+    $('#repMtu').value = t.mtu || 1324;
+    $('#repNote').value = t.note || '';
+    $('#repEnabled').checked = !!t.enabled;
+    $('#repConf').value = '';
+    $('#repConfFile').value = '';
+    $('#repConfFileName').textContent = 'необязательно: если вставить .conf — заменятся адрес, ключи и AWG';
+    $('#addTunnelPanel').classList.add('hidden');
+    $('#batchTunnelPanel').classList.add('hidden');
+    $('#replaceTunnelPanel').classList.remove('hidden');
+    $('#replaceTunnelPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  $('#btnCancelReplace').addEventListener('click', () => {
+    $('#replaceTunnelPanel').classList.add('hidden');
+    replacingName = '';
+  });
+
+  $('#repConfFile').addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    $('#repConfFileName').textContent = f.name;
+    $('#repConf').value = await f.text();
+  });
+
+  $('#btnSaveReplace').addEventListener('click', async () => {
+    if (!replacingName) return;
+    const btn = $('#btnSaveReplace');
+    btn.disabled = true;
+    try {
+      const conf = $('#repConf').value.trim();
+      const body = {
+        name: replacingName,
+        new_name: $('#repNewName').value.trim(),
+        note: $('#repNote').value.trim(),
+        enabled: $('#repEnabled').checked,
+      };
+      if (conf) {
+        body.conf = conf;
+      } else {
+        body.server = $('#repServer').value.trim();
+        body.port = $('#repPort').value.trim();
+        body.ip = $('#repIp').value.trim();
+        body.mtu = $('#repMtu').value.trim();
+      }
+      const res = await api('/api/tunnels/replace', { method: 'POST', body });
+      toast(res.message, 'ok');
+      $('#replaceTunnelPanel').classList.add('hidden');
+      replacingName = '';
+      await load();
+    } catch (e) {
+      toast(e.message, 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $('#btnToggleBatch').addEventListener('click', () => {
+    $('#addTunnelPanel').classList.add('hidden');
+    $('#replaceTunnelPanel').classList.add('hidden');
+    $('#batchTunnelPanel').classList.toggle('hidden');
+  });
+  $('#btnCancelBatch').addEventListener('click', () => {
+    $('#batchTunnelPanel').classList.add('hidden');
+  });
+
+  async function renderBatchPreview() {
+    if (!batchItems.length) {
+      $('#batchPreview').innerHTML = 'Файлы не выбраны.';
+      $('#batchSummary').textContent = 'Файлы не выбраны';
+      $('#btnApplyBatch').disabled = true;
+      return;
+    }
+    const addMissing = !!$('#batchAddMissing').checked;
+    try {
+      const res = await api('/api/tunnels/batch_update', {
+        method: 'POST',
+        body: { items: batchItems, dry_run: true, add_missing: addMissing },
+      });
+      const rows = [];
+      (res.matched || []).forEach(m => {
+        const ch = m.changed ? `${esc(m.old_endpoint)} → <b>${esc(m.new_endpoint)}</b>` : `${esc(m.new_endpoint)} <span class="muted">(без изменений)</span>`;
+        rows.push(`<tr><td class="mono">${esc(m.name)}</td><td class="mono">${ch}</td><td><span class="badge badge-ok">${m.changed ? 'обновится' : 'совпадает'}</span></td></tr>`);
+      });
+      (res.unmatched || []).forEach(u => {
+        const st = addMissing ? '<span class="badge badge-awg">добавится</span>' : '<span class="badge badge-idle">пропуск</span>';
+        rows.push(`<tr><td class="mono">${esc(u.name)}</td><td class="mono">${esc(u.new_endpoint)} (${esc(u.new_ip)})</td><td>${st}</td></tr>`);
+      });
+      (res.errors || []).forEach(er => {
+        rows.push(`<tr><td class="mono">${esc(er.filename)}</td><td class="muted">${esc(er.error)}</td><td><span class="badge badge-bad">ошибка</span></td></tr>`);
+      });
+      $('#batchPreview').innerHTML = rows.length
+        ? `<div class="table-wrap"><table><thead><tr><th>Имя</th><th>Endpoint</th><th>Действие</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`
+        : 'Нет данных.';
+      const cntM = (res.matched || []).length;
+      const cntU = (res.unmatched || []).length;
+      const cntE = (res.errors || []).length;
+      $('#batchSummary').textContent = `Совпадений: ${cntM} · новых: ${cntU} · ошибок: ${cntE}`;
+      $('#btnApplyBatch').disabled = (cntM === 0 && (!addMissing || cntU === 0));
+    } catch (e) {
+      $('#batchPreview').textContent = e.message;
+      $('#btnApplyBatch').disabled = true;
+    }
+  }
+
+  $('#batchFiles').addEventListener('change', async (e) => {
+    const files = Array.from(e.target.files || []);
+    batchItems = [];
+    for (const f of files) {
+      batchItems.push({ filename: f.name, conf: await f.text() });
+    }
+    await renderBatchPreview();
+  });
+  $('#batchAddMissing').addEventListener('change', renderBatchPreview);
+
+  $('#btnApplyBatch').addEventListener('click', async () => {
+    if (!batchItems.length) return;
+    const btn = $('#btnApplyBatch');
+    btn.disabled = true;
+    try {
+      const res = await api('/api/tunnels/batch_update', {
+        method: 'POST',
+        body: { items: batchItems, dry_run: false, add_missing: !!$('#batchAddMissing').checked },
+      });
+      toast(res.message, 'ok');
+      batchItems = [];
+      $('#batchFiles').value = '';
+      $('#batchTunnelPanel').classList.add('hidden');
+      await load();
+    } catch (e) {
+      toast(e.message, 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $('#btnToggleAdd').addEventListener('click', () => $('#addTunnelPanel').classList.toggle('hidden'));
+  $('#btnCancelAdd').addEventListener('click', () => $('#addTunnelPanel').classList.add('hidden'));
+  $('#confFile').addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    $('#confFileName').textContent = f.name;
+    if (!$('#newName').value.trim()) $('#newName').value = f.name.replace(/\.(conf|txt)$/i, '');
+    $('#newConf').value = await f.text();
+  });
+
+  $('#btnSaveTunnel').addEventListener('click', async () => {
+    const btn = $('#btnSaveTunnel');
+    btn.disabled = true;
+    try {
+      const res = await api('/api/tunnels/add', {
+        method: 'POST',
+        body: {
+          name: $('#newName').value.trim(),
+          note: $('#newNote').value.trim(),
+          enabled: $('#newEnabled').checked,
+          overwrite: !!$('#newOverwrite')?.checked,
+          conf: $('#newConf').value,
+        },
+      });
+      toast(res.message, 'ok');
+      $('#newName').value = '';
+      $('#newNote').value = '';
+      $('#newConf').value = '';
+      $('#confFile').value = '';
+      $('#confFileName').textContent = 'или вставь содержимое ниже';
+      $('#addTunnelPanel').classList.add('hidden');
+      await load();
+    } catch (e) {
+      toast(e.message, 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $('#tunnelsBody').addEventListener('click', async (e) => {
+    const b = e.target.closest('button[data-act]');
+    if (!b) return;
+    const name = b.dataset.name;
+    b.disabled = true;
+    try {
+      if (b.dataset.act === 'replace') {
+        openReplaceTunnel(name);
+        b.disabled = false;
+        return;
+      } else if (b.dataset.act === 'toggle') {
+        const res = await api('/api/tunnels/toggle', { method: 'POST', body: { name, enabled: b.dataset.en === '1' } });
+        toast(res.message, 'ok');
+      } else if (b.dataset.act === 'del') {
+        if (!confirm(`Удалить туннель «${name}»?`)) { b.disabled = false; return; }
+        const res = await api('/api/tunnels/delete', { method: 'POST', body: { name } });
+        toast(res.message, 'ok');
+      }
+      await load();
+    } catch (err) {
+      toast(err.message, 'err');
+      b.disabled = false;
+    }
+  });
+
+  $('#btnPingAll').addEventListener('click', async () => {
+    const btn = $('#btnPingAll');
+    btn.disabled = true;
+    btn.textContent = 'Проверка…';
+    try {
+      const res = await api('/api/tunnels/ping', { method: 'POST', body: {} });
+      res.results && Object.entries(res.results).forEach(([nm, r]) => {
+        const t = state.tunnels.find(x => x.name === nm);
+        if (t) {
+          t.alive = r.alive;
+          t.delay = r.delay;
+          t.ping_ts = r.ts || res.ts || '';
+          t.ping_cached = false;
+        }
+      });
+      renderTunnels();
+      const ok = Object.values(res.results).filter(x => x.alive).length;
+      toast(`Проверено: ${ok} из ${Object.keys(res.results).length} живы`, 'ok');
+    } catch (e) {
+      toast(e.message, 'err');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<svg class="ico" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg> Проверить пинг';
+    }
+  });
+
+  // Batch toggle all tunnels
+  $('#btnEnableAll').addEventListener('click', async () => {
+    const disabledCount = state.tunnels.filter(t => !t.enabled).length;
+    if (!disabledCount) { toast('Все туннели уже включены', 'ok'); return; }
+    if (!confirm(`Включить все туннели (${state.tunnels.length})?\n\nВнимание: если среди выключенных есть дубликаты активных WG-ключей на другом роутере, их одновременная работа вызовет конфликт ключей и флаппинг пинга.`)) return;
+    const btn = $('#btnEnableAll');
+    btn.disabled = true;
+    try {
+      const res = await api('/api/tunnels/toggle_all', { method: 'POST', body: { enabled: true } });
+      toast(res.message, 'ok');
+      await load();
+    } catch (e) {
+      toast(e.message, 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $('#btnDisableAll').addEventListener('click', async () => {
+    const enabledCount = state.tunnels.filter(t => t.enabled).length;
+    if (!enabledCount) { toast('Все туннели уже в резерве', 'ok'); return; }
+    if (!confirm(`Перевести все туннели (${state.tunnels.length}) в резерв?\n\nРезультаты последних пингов сохранятся.`)) return;
+    const btn = $('#btnDisableAll');
+    btn.disabled = true;
+    try {
+      const res = await api('/api/tunnels/toggle_all', { method: 'POST', body: { enabled: false } });
+      toast(res.message, 'ok');
+      await load();
+    } catch (e) {
+      toast(e.message, 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // Apply button
+  $('#btnApply').addEventListener('click', async () => {
+    const btn = $('#btnApply');
+    btn.disabled = true;
+    try {
+      const res = await api('/api/apply', { method: 'POST', body: {} });
+      toast(res.message, 'ok');
+      await load();
+    } catch (e) {
+      toast(e.message, 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // Clients & Live Connections
+  function fmtBytes(n) {
+    n = Number(n || 0);
+    if (n < 1024) return n + ' B';
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+    if (n < 1024 * 1024 * 1024) return (n / 1024 / 1024).toFixed(1) + ' MB';
+    return (n / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+  }
+
+  function policyBadge(policy, target) {
+    if (!policy || policy === 'default') return '<span class="badge badge-idle">общие списки</span>';
+    if (policy === 'direct') return '<span class="badge badge-ok">DIRECT</span>';
+    if (policy === 'reject') return '<span class="badge badge-bad">REJECT</span>';
+    if (policy === 'group') return `<span class="badge badge-awg">группа: ${esc(target)}</span>`;
+    if (policy === 'tunnel') return `<span class="badge badge-standby">туннель: ${esc(target)}</span>`;
+    return `<span class="badge badge-idle">${esc(policy)}</span>`;
+  }
+
+  const sortState = {
+    clients: { key: null, dir: 'desc' },
+    conns: { key: 'traffic', dir: 'desc' },
+  };
+  function ipSortVal(ip) {
+    const s = String(ip || '').split('/')[0];
+    const parts = s.split('.');
+    if (parts.length !== 4 || parts.some(x => x === '' || isNaN(+x))) return s.toLowerCase();
+    return parts.map(x => String(+x).padStart(3, '0')).join('.');
+  }
+  function updateSortHeaders() {
+    document.querySelectorAll('th.sortable[data-sort-table]').forEach(th => {
+      const t = th.dataset.sortTable;
+      const k = th.dataset.sortKey;
+      const st = sortState[t] || {};
+      const ind = th.querySelector('.sort-ind');
+      th.classList.remove('sort-asc', 'sort-desc');
+      if (st.key === k) {
+        th.classList.add(st.dir === 'asc' ? 'sort-asc' : 'sort-desc');
+        if (ind) ind.textContent = st.dir === 'asc' ? '▲' : '▼';
+      } else {
+        if (ind) ind.textContent = '↕';
+      }
+    });
+  }
+  function sortClientsList(list) {
+    const { key, dir } = sortState.clients;
+    if (!key) return list;
+    const mul = dir === 'asc' ? 1 : -1;
+    return list.slice().sort((a, b) => {
+      let va, vb;
+      if (key === 'client') {
+        va = (a.name ? a.name.toLowerCase() + ' ' : '') + ipSortVal(a.ip);
+        vb = (b.name ? b.name.toLowerCase() + ' ' : '') + ipSortVal(b.ip);
+      } else if (key === 'policy') {
+        va = `${a.policy || 'default'} ${a.target || ''}`.toLowerCase();
+        vb = `${b.policy || 'default'} ${b.target || ''}`.toLowerCase();
+      } else if (key === 'proto') {
+        va = (a.protocols || []).join(',').toLowerCase();
+        vb = (b.protocols || []).join(',').toLowerCase();
+      } else if (key === 'domains') {
+        va = (a.domains || []).length;
+        vb = (b.domains || []).length;
+        if (va === vb) return ((a.chains || []).join(',').localeCompare((b.chains || []).join(','), 'ru')) * mul;
+        return (va - vb) * mul;
+      } else if (key === 'traffic') {
+        va = (a.download || 0) + (a.upload || 0);
+        vb = (b.download || 0) + (b.upload || 0);
+        return (va - vb) * mul;
+      } else {
+        return 0;
+      }
+      return String(va).localeCompare(String(vb), 'ru', { numeric: true }) * mul;
+    });
+  }
+  function sortConnsList(list) {
+    const { key, dir } = sortState.conns;
+    if (!key) return list;
+    const mul = dir === 'asc' ? 1 : -1;
+    return list.slice().sort((a, b) => {
+      if (key === 'traffic') {
+        return (((a.download || 0) + (a.upload || 0)) - ((b.download || 0) + (b.upload || 0))) * mul;
+      }
+      let va = '', vb = '';
+      if (key === 'client') {
+        va = (a.client_name ? a.client_name.toLowerCase() + ' ' : '') + ipSortVal(a.src_ip);
+        vb = (b.client_name ? b.client_name.toLowerCase() + ' ' : '') + ipSortVal(b.src_ip);
+      } else if (key === 'dest') {
+        va = `${a.host || ''}:${String(a.dst_port || '').padStart(5, '0')}`.toLowerCase();
+        vb = `${b.host || ''}:${String(b.dst_port || '').padStart(5, '0')}`.toLowerCase();
+      } else if (key === 'proto') {
+        va = String(a.network || '').toLowerCase();
+        vb = String(b.network || '').toLowerCase();
+      } else if (key === 'rule') {
+        va = `${a.rule || 'MATCH'} ${a.rule_payload || ''}`.toLowerCase();
+        vb = `${b.rule || 'MATCH'} ${b.rule_payload || ''}`.toLowerCase();
+      } else if (key === 'exit') {
+        va = String(a.exit || '').toLowerCase();
+        vb = String(b.exit || '').toLowerCase();
+      }
+      return va.localeCompare(vb, 'ru', { numeric: true }) * mul;
+    });
+  }
+  document.addEventListener('click', (e) => {
+    const th = e.target.closest('th.sortable[data-sort-table]');
+    if (!th) return;
+    const t = th.dataset.sortTable;
+    const k = th.dataset.sortKey;
+    const st = sortState[t];
+    if (!st) return;
+    const defaultDir = (k === 'traffic' || k === 'domains') ? 'desc' : 'asc';
+    if (st.key === k) st.dir = st.dir === 'asc' ? 'desc' : 'asc';
+    else { st.key = k; st.dir = defaultDir; }
+    renderConns();
+  });
+
+  function renderConns() {
+    updateSortHeaders();
+    const clients = sortClientsList(liveConns.clients || []);
+    const conns = liveConns.connections || [];
+    const actCount = clients.filter(c => c.active).length;
+    $('#cntClients').textContent = actCount || (state.clients || []).length;
+    $('#connTotals').textContent = `${liveConns.count ?? conns.length} соед. · ↓ ${fmtBytes(liveConns.downloadTotal)} · ↑ ${fmtBytes(liveConns.uploadTotal)}`;
+
+    const cb = $('#clientsBody');
+    if (!clients.length) {
+      cb.innerHTML = '<tr><td colspan="6" class="empty">Пока нет активных клиентов через :7890 и нет сохранённых карточек.</td></tr>';
+    } else {
+      cb.innerHTML = clients.map(c => {
+        const displayName = c.name ? esc(c.name) : `<span class="mono">${esc(c.ip)}</span>`;
+        const statusBadge = c.active
+          ? `<span class="badge badge-ok">online · ${c.conns}</span>`
+          : '<span class="badge badge-idle">offline</span>';
+        const subIp = c.name ? `<span class="mono muted">${esc(c.ip)}${c.pinned ? ` ${PIN_SVG}` : ''}</span>` : (c.pinned ? `<span class="mono muted">${PIN_SVG} закреплён</span>` : '');
+        const subMac = c.mac ? `<span class="dev-mac">${esc(c.mac)}</span>` : '';
+        const cidrHint = c.matched_cidr ? `<span class="muted">правило от ${esc(c.matched_cidr)}</span>` : '';
+        const noteHtml = c.note ? `<span class="muted">${esc(c.note)}</span>` : '';
+        const pinBtn = (c.editable_dhcp && c.mac && !c.pinned)
+          ? ` <button class="btn btn-sm" data-clpin="${esc(c.ip)}" data-clmac="${esc(c.mac)}" data-clname="${esc(c.name || '')}" title="Закрепить IP за MAC в dnsmasq">Закрепить</button>`
+          : '';
+        const protos = (c.protocols || []).length
+          ? c.protocols.map(p => `<span class="badge badge-proto ${p === 'udp' ? 'udp' : ''}">${esc(p)}</span>`).join(' ')
+          : '<span class="muted">—</span>';
+        const chainHtml = (c.chains || []).length
+          ? `<div class="muted" style="margin-bottom:3px">${esc(c.chains.join(', '))}</div>` : '';
+        const domHtml = (c.domains || []).length
+          ? `<div class="domain-pills">${c.domains.map(d => `<span class="domain-pill" title="${esc(d)}">${esc(d)}</span>`).join('')}</div>`
+          : '<span class="muted">—</span>';
+        return `<tr>
+          <td>
+            <div class="name-cell">
+              <span class="name-main">${displayName} ${statusBadge}</span>
+              ${subIp}${subMac}${cidrHint}${noteHtml}
+            </div>
+          </td>
+          <td>${policyBadge(c.policy, c.target)}</td>
+          <td>${protos}</td>
+          <td>${chainHtml}${domHtml}</td>
+          <td class="mono" style="white-space:nowrap">↓ ${fmtBytes(c.download)}<br><span class="muted">↑ ${fmtBytes(c.upload)}</span></td>
+          <td style="text-align:right;white-space:nowrap">
+            ${c.active ? `<button class="btn btn-sm" data-clfilter="${esc(c.ip)}">Фильтр</button> <button class="btn btn-sm" data-clclose="${esc(c.ip)}" title="Сбросить текущие соединения клиента">Сбросить</button>` : ''}${pinBtn}
+            <button class="btn btn-sm" data-cledit="${esc(c.ip)}">Настроить</button>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    const q = ($('#connFilter').value || '').trim().toLowerCase();
+    $('#btnClearFilter').classList.toggle('hidden', !q);
+    const filtered = sortConnsList(q
+      ? conns.filter(x =>
+          (x.src_ip + ' ' + x.client_name + ' ' + x.host + ' ' + x.network + ' ' + x.rule + ' ' + x.rule_payload + ' ' + x.exit)
+            .toLowerCase().includes(q)
+        )
+      : conns);
+
+    const tb = $('#connsBody');
+    if (!filtered.length) {
+      tb.innerHTML = `<tr><td colspan="6" class="empty">${q ? 'По фильтру соединений не найдено' : 'Нет активных соединений'}</td></tr>`;
+    } else {
+      tb.innerHTML = filtered.map(x => {
+        const who = x.client_name
+          ? `<div class="name-cell"><span style="font-weight:600">${esc(x.client_name)}</span><span class="mono muted">${esc(x.src_ip)}</span></div>`
+          : `<span class="mono">${esc(x.src_ip)}</span>`;
+        const ruleStr = x.rule_payload ? `${x.rule} [${x.rule_payload}]` : (x.rule || 'MATCH');
+        return `<tr>
+          <td>${who}</td>
+          <td class="mono">${esc(x.host)}${x.dst_port ? `<span class="muted">:${esc(x.dst_port)}</span>` : ''}</td>
+          <td><span class="badge badge-proto ${x.network === 'udp' ? 'udp' : ''}">${esc(x.network || '—')}</span></td>
+          <td class="mono" style="font-size:12px">${esc(ruleStr)}</td>
+          <td class="chain-text">${esc(x.exit)}</td>
+          <td class="mono" style="text-align:right;white-space:nowrap">↓ ${fmtBytes(x.download)}<br><span class="muted">↑ ${fmtBytes(x.upload)}</span></td>
+        </tr>`;
+      }).join('');
+    }
+  }
+
+  async function loadConns(silent = false) {
+    try {
+      const res = await api('/api/connections');
+      liveConns = res;
+      renderConns();
+    } catch (e) {
+      if (!silent && e.message !== 'auth') toast(e.message, 'err');
+    }
+  }
+
+  function refreshClientTargetOptions(selected = '') {
+    const pol = $('#clPolicy').value;
+    const wrap = $('#clTargetWrap');
+    const sel = $('#clTarget');
+    if (pol === 'group') {
+      wrap.classList.remove('hidden');
+      $('#clTargetLabel').textContent = 'Группа маршрутизации';
+      sel.innerHTML = state.groups.map(g => `<option value="${esc(g.name)}">${esc(g.name)}</option>`).join('');
+      if (selected) sel.value = selected;
+    } else if (pol === 'tunnel') {
+      wrap.classList.remove('hidden');
+      $('#clTargetLabel').textContent = 'Включённый туннель';
+      const activeT = state.tunnels.filter(t => t.enabled);
+      sel.innerHTML = activeT.length
+        ? activeT.map(t => `<option value="${esc(t.name)}">${esc(t.name)}</option>`).join('')
+        : '<option value="">(нет включённых туннелей)</option>';
+      if (selected) sel.value = selected;
+    } else {
+      wrap.classList.add('hidden');
+      sel.innerHTML = '';
+    }
+  }
+
+  function openClientForm(ip = '') {
+    const saved = (state.clients || []).find(c => c.ip === ip);
+    editingClientIp = saved ? saved.ip : '';
+    $('#clientFormTitle').textContent = saved ? `Клиент: ${saved.name || saved.ip}` : (ip ? `Настроить клиент ${ip}` : 'Добавить клиента или подсеть');
+    $('#clIp').value = saved ? saved.ip : ip;
+    $('#clName').value = saved ? (saved.name || '') : '';
+    $('#clPolicy').value = saved ? (saved.policy || 'default') : 'default';
+    $('#clNote').value = saved ? (saved.note || '') : '';
+    refreshClientTargetOptions(saved ? (saved.target || '') : '');
+    $('#btnDeleteClient').classList.toggle('hidden', !saved);
+    $('#clientFormPanel').classList.remove('hidden');
+    $('#clientFormPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  $('#btnToggleClientForm').addEventListener('click', () => {
+    if ($('#clientFormPanel').classList.contains('hidden')) openClientForm('');
+    else $('#clientFormPanel').classList.add('hidden');
+  });
+  $('#btnCancelClient').addEventListener('click', () => $('#clientFormPanel').classList.add('hidden'));
+  $('#clPolicy').addEventListener('change', () => refreshClientTargetOptions());
+  $('#btnRefreshConns').addEventListener('click', () => loadConns(false));
+  $('#btnCloseAllConns').addEventListener('click', async () => {
+    const btn = $('#btnCloseAllConns');
+    btn.disabled = true;
+    try {
+      const res = await api('/api/connections/close', { method: 'POST', body: {} });
+      toast(res.message, 'ok');
+      await loadConns(true);
+    } catch (e) {
+      toast(e.message, 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+  $('#chkAutoRefresh').addEventListener('change', () => syncConnPoll());
+  $('#connFilter').addEventListener('input', () => renderConns());
+  $('#btnClearFilter').addEventListener('click', () => { $('#connFilter').value = ''; renderConns(); });
+
+  $('#clientsBody').addEventListener('click', async (e) => {
+    const fl = e.target.closest('button[data-clfilter]');
+    if (fl) {
+      $('#connFilter').value = fl.dataset.clfilter;
+      renderConns();
+      return;
+    }
+    const cl = e.target.closest('button[data-clclose]');
+    if (cl) {
+      cl.disabled = true;
+      try {
+        const res = await api('/api/connections/close', { method: 'POST', body: { src_ip: cl.dataset.clclose } });
+        toast(res.message, 'ok');
+        await loadConns(true);
+      } catch (err) {
+        toast(err.message, 'err');
+      } finally {
+        cl.disabled = false;
+      }
+      return;
+    }
+    const pin = e.target.closest('button[data-clpin]');
+    if (pin) {
+      document.querySelector('.tab[data-tab="devices"]')?.click();
+      openDhcpForm(pin.dataset.clmac, pin.dataset.clpin, pin.dataset.clname, '', false);
+      return;
+    }
+    const ed = e.target.closest('button[data-cledit]');
+    if (ed) openClientForm(ed.dataset.cledit);
+  });
+
+  $('#btnSaveClient').addEventListener('click', async () => {
+    const btn = $('#btnSaveClient');
+    btn.disabled = true;
+    try {
+      const res = await api('/api/clients/save', {
+        method: 'POST',
+        body: {
+          old_ip: editingClientIp,
+          ip: $('#clIp').value.trim(),
+          name: $('#clName').value.trim(),
+          policy: $('#clPolicy').value,
+          target: $('#clTarget').value,
+          note: $('#clNote').value.trim(),
+        },
+      });
+      toast(res.message, 'ok');
+      $('#clientFormPanel').classList.add('hidden');
+      await load();
+      await loadConns(true);
+    } catch (e) {
+      toast(e.message, 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $('#btnDeleteClient').addEventListener('click', async () => {
+    const ip = editingClientIp || $('#clIp').value.trim();
+    if (!ip || !confirm(`Удалить карточку клиента «${ip}»?`)) return;
+    const btn = $('#btnDeleteClient');
+    btn.disabled = true;
+    try {
+      const res = await api('/api/clients/delete', { method: 'POST', body: { ip } });
+      toast(res.message, 'ok');
+      $('#clientFormPanel').classList.add('hidden');
+      await load();
+      await loadConns(true);
+    } catch (e) {
+      toast(e.message, 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // Trace form
+  $('#traceForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const dom = $('#traceInput').value.trim();
+    const src = $('#traceSrcIp').value.trim();
+    if (!dom) return;
+    try {
+      let url = '/api/trace?domain=' + encodeURIComponent(dom);
+      if (src) url += '&src_ip=' + encodeURIComponent(src);
+      const res = await api(url);
+      if (res.error) { toast(res.error, 'err'); return; }
+      $('#traceOut').innerHTML = `<dl class="trace-result">
+        <dt>Домен / IP</dt><dd>${esc(res.domain)}</dd>
+        <dt>Список</dt><dd>${esc(res.ruleset)}</dd>
+        <dt>Правило</dt><dd>${esc(res.rule)}</dd>
+        <dt>Группа</dt><dd>${esc(res.group)}${res.strict ? ' (без отката)' : ''}</dd>
+        <dt>Живой выход</dt><dd>${esc(res.exit)}</dd>
+      </dl>`;
+    } catch (err) {
+      toast(err.message, 'err');
+    }
+  });
+
+  function renderMatchSettings() {
+    const s = state.settings || { ru_direct: false, match_target: 'DIRECT' };
+    const ruEl = $('#optRuDirect');
+    const tagEl = $('#geoipTag');
+    const selEl = $('#optMatchTarget');
+    if (!ruEl || !selEl) return;
+    ruEl.checked = !!s.ru_direct;
+    if (tagEl) tagEl.textContent = state.has_geoip ? ' + GEOIP,RU' : '';
+    const cur = s.match_target || 'DIRECT';
+    const opts = [['DIRECT', 'DIRECT (напрямую / провайдер)'], ['REJECT', 'REJECT (блокировать)']];
+    (state.groups || []).forEach(g => opts.push([g.name, g.name]));
+    selEl.innerHTML = opts.map(([v, l]) =>
+      `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(l)}</option>`
+    ).join('');
+  }
+
+  $('#btnSaveMatch')?.addEventListener('click', async () => {
+    const ru_direct = !!$('#optRuDirect')?.checked;
+    const match_target = $('#optMatchTarget')?.value || 'DIRECT';
+    const close_conns = !!$('#optMatchClose')?.checked;
+    const btn = $('#btnSaveMatch');
+    btn.disabled = true;
+    try {
+      const r = await api('/api/settings/save', { method: 'POST', body: { ru_direct, match_target, close_conns } });
+      toast(r.message || 'Сохранено', 'ok');
+      await load();
+    } catch (e) {
+      toast(e.message || String(e), 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // ===== DEVICES & DHCP TAB =====
+  const PIN_SVG = '<svg class="pin-ico" viewBox="0 0 24 24" aria-label="Закреплён по DHCP"><path d="M16 3l5 5-2 2-2-1-4 4 1 5-2 2-4-4-4 4-1-1 4-4-4-4 2-2 5 1 4-4-1-2 2-2z"/></svg>';
+  let devData = { devices: [], pool: '', sync_status: { ok: true, count: 0 } };
+  let devSegFilter = 'all';
+  let devSort = { key: 'client', dir: 'asc' };
+  let editingDhcpMac = '';
+
+  function fmtLeaseExp(ts) {
+    if (!ts) return '';
+    const d = new Date(ts * 1000);
+    if (isNaN(d.getTime())) return '';
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    return `до ${hh}:${mm}`;
+  }
+
+  function connStatusText(d) {
+    if (d.moved_to_vlan4) return '<span class="dev-warn-tag" title="Этот MAC сейчас работает в VLAN 4 · 7.x">переехал в 7.x</span>';
+    if (d.online) {
+      if (d.conn_state === 'PERMANENT') return 'шлюз (постоянно)';
+      const exp = fmtLeaseExp(d.lease_expires);
+      return exp ? `в сети · ${exp}` : 'в сети';
+    }
+    if (d.pinned) return 'офлайн · закреплён';
+    return 'не в сети';
+  }
+
+  function renderDevices() {
+    const body = $('#devicesBody');
+    if (!body) return;
+    const pinnedCnt = (devData.devices || []).filter(d => d.pinned).length;
+    const cntEl = $('#cntDevices');
+    if (cntEl) cntEl.textContent = `${pinnedCnt}/${(devData.devices || []).length}`;
+    if (devData.pool) $('#dhcpPoolLbl').textContent = devData.pool;
+
+    const st = devData.sync_status || {};
+    const stEl = $('#devSyncStatus');
+    if (stEl) {
+      if (st.ok === false) {
+        stEl.className = 'dev-sync err';
+        stEl.textContent = `Ошибка dnsmasq: ${st.error || 'см. журнал'}`;
+      } else {
+        stEl.className = 'dev-sync';
+        const t = st.ts ? st.ts.replace(/^.*T(\d{2}:\d{2}).*$/, '$1') : '';
+        stEl.textContent = `dnsmasq OK · ${st.count ?? pinnedCnt} привязок${t ? ` · ${t}` : ''}`;
+      }
+    }
+
+    document.querySelectorAll('th.sortable[data-sort-table="devices"]').forEach(th => {
+      const k = th.dataset.sortKey;
+      const ind = th.querySelector('.sort-ind');
+      th.classList.toggle('sort-active', devSort.key === k);
+      if (ind) ind.textContent = devSort.key === k ? (devSort.dir === 'asc' ? '▲' : '▼') : '↕';
+    });
+
+    const q = ($('#devFilter')?.value || '').trim().toLowerCase();
+    let list = (devData.devices || []).filter(d => {
+      if (devSegFilter === 'lan1' && d.segment !== 'LAN 1.x') return false;
+      if (devSegFilter === 'vlan4' && d.segment !== 'VLAN 4 · 7.x') return false;
+      if (devSegFilter === 'pinned' && !d.pinned) return false;
+      if (devSegFilter === 'online' && !d.online) return false;
+      if (q) {
+        const hay = `${d.name || ''} ${d.hostname || ''} ${d.ip || ''} ${d.mac || ''} ${d.segment || ''} ${d.note || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const mul = devSort.dir === 'asc' ? 1 : -1;
+    list = list.slice().sort((a, b) => {
+      const k = devSort.key;
+      if (k === 'ip') return ipSortVal(a.ip).localeCompare(ipSortVal(b.ip), 'en', { numeric: true }) * mul;
+      if (k === 'segment') return String(a.segment).localeCompare(String(b.segment), 'ru') * mul;
+      if (k === 'status') return ((a.online ? 0 : 1) - (b.online ? 0 : 1)) * mul;
+      if (k === 'policy') return String(a.policy || 'default').localeCompare(String(b.policy || 'default'), 'ru') * mul;
+      const an = (a.name || a.hostname || a.ip || '').toLowerCase();
+      const bn = (b.name || b.hostname || b.ip || '').toLowerCase();
+      return an.localeCompare(bn, 'ru', { numeric: true }) * mul;
+    });
+
+    if (!list.length) {
+      body.innerHTML = '<tr><td colspan="6" class="empty">Устройств по фильтру не найдено.</td></tr>';
+      return;
+    }
+
+    body.innerHTML = list.map(d => {
+      const nameTxt = d.name || d.hostname || '—';
+      const subHost = (d.hostname && d.hostname !== nameTxt) ? `<span class="dev-sub">${esc(d.hostname)}</span>` : '';
+      const pinIco = d.pinned ? `<span title="IP закреплён за MAC в dnsmasq .107">${PIN_SVG}</span>` : '';
+      const srcSub = `<span class="dev-sub">${esc(d.dhcp_source || '')}</span>`;
+      const acts = [];
+      if (d.editable_dhcp && d.mac) {
+        if (d.protected) {
+          acts.push('<span class="muted" style="font-size:11.5px;margin-right:6px">шлюз</span>');
+        } else if (d.pinned) {
+          acts.push(`<button class="btn btn-sm" data-dh-edit="${esc(d.mac)}" data-dh-ip="${esc(d.ip)}" data-dh-name="${esc(d.name || '')}" data-dh-note="${esc(d.note || '')}" data-dh-pinned="1">Изменить</button>`);
+          acts.push(`<button class="btn btn-sm btn-danger" data-dh-unpin="${esc(d.mac)}" data-dh-ip="${esc(d.ip)}">Снять</button>`);
+        } else {
+          acts.push(`<button class="btn btn-sm btn-primary" data-dh-edit="${esc(d.mac)}" data-dh-ip="${esc(d.ip)}" data-dh-name="${esc(d.name || d.hostname || '')}" data-dh-note="" data-dh-pinned="0">Закрепить</button>`);
+        }
+      } else if (d.mac) {
+        acts.push(`<button class="btn btn-sm" data-dh-rename="${esc(d.mac)}" data-dh-name="${esc(d.name || d.hostname || '')}">Имя</button>`);
+      }
+      if (d.ip) {
+        acts.push(`<button class="btn btn-sm" data-dh-pol="${esc(d.ip)}" data-dh-pol-name="${esc(d.name || d.hostname || '')}" data-dh-pol-mac="${esc(d.mac || '')}" data-dh-pol-seg="${esc(d.segment || '')}" title="Настроить политику Mihomo">Политика</button>`);
+      }
+      return `<tr class="${d.online ? '' : 'dev-row-off'}">
+        <td>
+          <div class="dev-name-wrap">
+            <span class="dev-dot ${d.online ? 'on' : ''}" title="${d.online ? 'В сети' : 'Не в сети'}"></span>
+            <div>
+              <div class="dev-title">${esc(nameTxt)}</div>
+              ${subHost}${d.note ? `<span class="dev-sub">${esc(d.note)}</span>` : ''}
+            </div>
+          </div>
+        </td>
+        <td>
+          <span class="dev-ip-line">${esc(d.ip || '—')} ${pinIco}</span>
+          <span class="dev-mac">${esc(d.mac || '—')}</span>
+        </td>
+        <td><span class="dev-seg">${esc(d.segment)}</span>${srcSub}</td>
+        <td style="font-size:12.5px;color:var(--muted)">${connStatusText(d)}</td>
+        <td>${policyBadge(d.policy || 'default', d.policy_target || '')}</td>
+        <td style="text-align:right;white-space:nowrap"><div style="display:inline-flex;gap:5px;align-items:center">${acts.join('')}</div></td>
+      </tr>`;
+    }).join('');
+  }
+
+  async function loadDevices(silent = false) {
+    try {
+      const res = await api('/api/devices');
+      devData = res;
+      renderDevices();
+    } catch (e) {
+      if (!silent && e.message !== 'auth') toast(e.message, 'err');
+    }
+  }
+
+  function openDhcpForm(mac = '', ip = '', name = '', note = '', isPinned = false) {
+    editingDhcpMac = isPinned ? mac : '';
+    $('#dhcpFormTitle').textContent = isPinned ? `Изменить привязку: ${name || mac}` : (mac ? `Закрепить ${name || mac} → ${ip}` : 'Закрепить MAC → IP (LAN 1.x)');
+    $('#dhMac').value = mac;
+    $('#dhIp').value = ip;
+    $('#dhName').value = name;
+    $('#dhNote').value = note;
+    $('#btnDhUnpinForm').classList.toggle('hidden', !isPinned);
+    $('#dhcpFormPanel').classList.remove('hidden');
+    $('#dhcpFormPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  $('#btnRefreshDevices')?.addEventListener('click', () => loadDevices(false));
+  $('#btnOpenPinNew')?.addEventListener('click', () => openDhcpForm('', '192.168.1.', '', '', false));
+  $('#btnDhCancel')?.addEventListener('click', () => $('#dhcpFormPanel').classList.add('hidden'));
+  $('#devFilter')?.addEventListener('input', () => renderDevices());
+  $('#devSegPills')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-seg]');
+    if (!btn) return;
+    devSegFilter = btn.dataset.seg;
+    document.querySelectorAll('#devSegPills .seg-pill').forEach(b => b.classList.toggle('active', b === btn));
+    renderDevices();
+  });
+  document.addEventListener('click', (e) => {
+    const th = e.target.closest('th.sortable[data-sort-table="devices"]');
+    if (!th) return;
+    const k = th.dataset.sortKey;
+    if (devSort.key === k) devSort.dir = devSort.dir === 'asc' ? 'desc' : 'asc';
+    else { devSort.key = k; devSort.dir = 'asc'; }
+    renderDevices();
+  });
+  $('#btnDhSave')?.addEventListener('click', async () => {
+    const btn = $('#btnDhSave');
+    btn.disabled = true;
+    try {
+      const res = await api('/api/dhcp/pin', {
+        method: 'POST',
+        body: {
+          old_mac: editingDhcpMac,
+          mac: $('#dhMac').value.trim(),
+          ip: $('#dhIp').value.trim(),
+          name: $('#dhName').value.trim(),
+          note: $('#dhNote').value.trim(),
+        },
+      });
+      toast(res.message, 'ok');
+      $('#dhcpFormPanel').classList.add('hidden');
+      await loadDevices(true);
+    } catch (e) {
+      toast(e.message, 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+  $('#btnDhUnpinForm')?.addEventListener('click', async () => {
+    const mac = editingDhcpMac || $('#dhMac').value.trim();
+    const ip = $('#dhIp').value.trim();
+    if (!mac || !confirm(`Снять закрепление DHCP для ${mac} (${ip})?`)) return;
+    const btn = $('#btnDhUnpinForm');
+    btn.disabled = true;
+    try {
+      const res = await api('/api/dhcp/unpin', { method: 'POST', body: { mac, ip } });
+      toast(res.message, 'ok');
+      $('#dhcpFormPanel').classList.add('hidden');
+      await loadDevices(true);
+    } catch (e) {
+      toast(e.message, 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+  $('#devicesBody')?.addEventListener('click', async (e) => {
+    const ed = e.target.closest('button[data-dh-edit]');
+    if (ed) {
+      openDhcpForm(ed.dataset.dhEdit, ed.dataset.dhIp, ed.dataset.dhName, ed.dataset.dhNote, ed.dataset.dhPinned === '1');
+      return;
+    }
+    const un = e.target.closest('button[data-dh-unpin]');
+    if (un) {
+      if (!confirm(`Снять закрепление DHCP для ${un.dataset.dhUnpin} (${un.dataset.dhIp})?`)) return;
+      un.disabled = true;
+      try {
+        const res = await api('/api/dhcp/unpin', { method: 'POST', body: { mac: un.dataset.dhUnpin, ip: un.dataset.dhIp } });
+        toast(res.message, 'ok');
+        await loadDevices(true);
+      } catch (err) {
+        toast(err.message, 'err');
+      } finally {
+        un.disabled = false;
+      }
+      return;
+    }
+    const rn = e.target.closest('button[data-dh-rename]');
+    if (rn) {
+      const next = prompt(`Название для ${rn.dataset.dhRename}:`, rn.dataset.dhName || '');
+      if (next === null) return;
+      try {
+        const res = await api('/api/devices/rename', { method: 'POST', body: { mac: rn.dataset.dhRename, name: next.trim() } });
+        toast(res.message, 'ok');
+        await loadDevices(true);
+      } catch (err) {
+        toast(err.message, 'err');
+      }
+      return;
+    }
+    const pol = e.target.closest('button[data-dh-pol]');
+    if (pol) {
+      openPolicyModal(pol.dataset.dhPol, pol.dataset.dhPolName || '', pol.dataset.dhPolMac || '', pol.dataset.dhPolSeg || '');
+    }
+  });
+
+  // ===== POLICY MODAL (stays on Devices tab) =====
+  let pmEditingIp = '';
+
+  function refreshPmTargetOptions(selected = '') {
+    const pol = $('#pmPolicy').value;
+    const wrap = $('#pmTargetWrap');
+    const sel = $('#pmTarget');
+    if (pol === 'group') {
+      wrap.classList.remove('hidden');
+      $('#pmTargetLabel').textContent = 'Группа маршрутизации';
+      sel.innerHTML = (state.groups || []).map(g => `<option value="${esc(g.name)}">${esc(g.name)}</option>`).join('');
+      if (selected) sel.value = selected;
+    } else if (pol === 'tunnel') {
+      wrap.classList.remove('hidden');
+      $('#pmTargetLabel').textContent = 'Включённый туннель';
+      const activeT = (state.tunnels || []).filter(t => t.enabled);
+      sel.innerHTML = activeT.length
+        ? activeT.map(t => `<option value="${esc(t.name)}">${esc(t.name)}</option>`).join('')
+        : '<option value="">(нет включённых туннелей)</option>';
+      if (selected) sel.value = selected;
+    } else {
+      wrap.classList.add('hidden');
+      sel.innerHTML = '';
+    }
+  }
+
+  function openPolicyModal(ip, fallbackName = '', mac = '', seg = '') {
+    const saved = (state.clients || []).find(c => c.ip === ip);
+    pmEditingIp = saved ? saved.ip : '';
+    const titleName = (saved && saved.name) || fallbackName || ip;
+    $('#pmTitle').textContent = `Политика: ${titleName}`;
+    $('#pmMeta').textContent = [ip, mac, seg].filter(Boolean).join(' · ');
+    $('#pmIp').value = saved ? saved.ip : ip;
+    $('#pmName').value = saved ? (saved.name || fallbackName) : fallbackName;
+    $('#pmPolicy').value = saved ? (saved.policy || 'default') : 'default';
+    $('#pmNote').value = saved ? (saved.note || '') : '';
+    refreshPmTargetOptions(saved ? (saved.target || '') : '');
+    $('#pmDelete').classList.toggle('hidden', !saved);
+    $('#policyModal').classList.remove('hidden');
+  }
+
+  function closePolicyModal() {
+    $('#policyModal').classList.add('hidden');
+  }
+
+  $('#pmPolicy')?.addEventListener('change', () => refreshPmTargetOptions());
+  $('#pmClose')?.addEventListener('click', closePolicyModal);
+  $('#pmCancel')?.addEventListener('click', closePolicyModal);
+  $('#policyModal')?.addEventListener('click', (e) => {
+    if (e.target === $('#policyModal')) closePolicyModal();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !$('#policyModal').classList.contains('hidden')) closePolicyModal();
+  });
+  $('#pmSave')?.addEventListener('click', async () => {
+    const btn = $('#pmSave');
+    btn.disabled = true;
+    try {
+      const res = await api('/api/clients/save', {
+        method: 'POST',
+        body: {
+          old_ip: pmEditingIp,
+          ip: $('#pmIp').value.trim(),
+          name: $('#pmName').value.trim(),
+          policy: $('#pmPolicy').value,
+          target: $('#pmTarget').value,
+          note: $('#pmNote').value.trim(),
+        },
+      });
+      toast(res.message, 'ok');
+      closePolicyModal();
+      await load();
+      await loadDevices(true);
+    } catch (e) {
+      toast(e.message, 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+  $('#pmDelete')?.addEventListener('click', async () => {
+    const ip = pmEditingIp || $('#pmIp').value.trim();
+    if (!ip || !confirm(`Удалить карточку клиента «${ip}»?`)) return;
+    const btn = $('#pmDelete');
+    btn.disabled = true;
+    try {
+      const res = await api('/api/clients/delete', { method: 'POST', body: { ip } });
+      toast(res.message, 'ok');
+      closePolicyModal();
+      await load();
+      await loadDevices(true);
+    } catch (e) {
+      toast(e.message, 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  load();
+  loadDevices(true);
+})();
+
+function _fmtBytesWan(b) {
+  if (!b || b < 0) return '0 B';
+  const u = ['B', 'KB', 'MB', 'GB', 'TB'];
+  let i = 0, v = b;
+  while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+  return (v >= 10 || i === 0 ? v.toFixed(0) : v.toFixed(1)) + ' ' + u[i];
+}
+function _escWan(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+async function loadWan() {
+  try {
+    const r = await fetch('/api/wan', { cache: 'no-store' });
+    if (!r.ok) return;
+    const d = await r.json();
+    const p = d.ppp || {};
+    const dot = document.getElementById('wanDot');
+    const st = document.getElementById('wanState');
+    const ip = document.getElementById('wanIp');
+    const stats = document.getElementById('wanStats');
+    if (dot) dot.className = 'wan-dot ' + (p.up ? 'up' : 'down');
+    if (st) {
+      st.className = 'badge ' + (p.up ? 'badge-ok' : 'badge-bad');
+      st.textContent = p.up ? 'ppp0 UP' : 'ppp0 DOWN';
+    }
+    if (ip) ip.textContent = p.up ? (p.ip + (p.mtu ? ' · MTU ' + p.mtu : '')) : 'нет IP';
+    const spd = p.phys_speed_mbps ? (p.phys_speed_mbps + ' Мбит/с') : (p.phys_carrier ? 'линк есть' : 'нет линка');
+    let sinceTxt = '';
+    if (p.service_since) {
+      const m = p.service_since.match(/(\d{2}:\d{2}):\d{2}/);
+      if (m) sinceTxt = ' · с ' + m[1];
+    }
+    if (stats) {
+      stats.textContent = (p.up ? ('↓ ' + _fmtBytesWan(p.rx_bytes) + ' ↑ ' + _fmtBytesWan(p.tx_bytes) + ' · ') : '')
+        + p.phys_iface + ' (' + spd + ')' + sinceTxt;
+    }
+    const tp = d.tproxy || {};
+    const chips = document.getElementById('tpChips');
+    if (chips) {
+      const segs = tp.segments || [];
+      chips.innerHTML = segs.length
+        ? segs.map(s => '<span class="wan-pill ' + (s.kind === 'host' ? 'host' : 'sub') + '">'
+            + _escWan(s.label) + (s.scope && s.label !== s.scope ? ' · ' + _escWan(s.scope) : '') + '</span>').join('')
+        : '<span class="wan-muted">нет активных сегментов</span>';
+    }
+    const rBox = document.getElementById('wanRoutes');
+    if (rBox) {
+      const lines = [];
+      (d.routes && d.routes.defaults || []).slice(0, 1).forEach(x => lines.push('<div><b>default:</b> ' + _escWan(x.replace(/^default\s+/, '')) + '</div>'));
+      lines.push('<div><b>tproxy:</b> fwmark ' + _escWan(tp.mark) + ' → table ' + _escWan(tp.table) + (tp.rule_ok ? ' (ok)' : ' (MISSING!)') + '</div>');
+      (d.routes && d.routes.extra || []).forEach(x => lines.push('<div><b>' + _escWan(x.label) + ':</b> ' + _escWan(x.route) + '</div>'));
+      rBox.innerHTML = lines.join('');
+    }
+  } catch (e) {}
+}
+document.getElementById('wanRefreshBtn')?.addEventListener('click', loadWan);
+loadWan();
+setInterval(() => { if (!document.hidden) loadWan(); }, 10000);
+
+
+
+</script>
+</body>
+</html>

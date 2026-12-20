@@ -1,0 +1,14 @@
+[Unit]
+Description=Policy routing for Mihomo TPROXY (wg0 -> fwmark 0x200 -> table 200)
+After=network-online.target nftables.service
+Wants=network-online.target
+Before=mihomo.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'modprobe nft_tproxy nf_tproxy_ipv4; ip rule show | grep -qE "fwmark 0x200.*lookup 200" || ip rule add fwmark 0x200 lookup 200; ip route replace local 0.0.0.0/0 dev lo table 200'
+ExecStop=/bin/sh -c 'ip rule del fwmark 0x200 lookup 200 2>/dev/null || true; ip route flush table 200 2>/dev/null || true'
+
+[Install]
+WantedBy=multi-user.target

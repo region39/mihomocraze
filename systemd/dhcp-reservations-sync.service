@@ -1,0 +1,7 @@
+[Unit]
+Description=Sync lan-dhcp.conf from mihomo-panel dhcp-reservations.json
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/sbin/sync-lan-dhcp.py

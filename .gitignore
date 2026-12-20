@@ -1,0 +1,23 @@
+# Runtime data, secrets and backups — never commit!
+*.secret
+*.key
+*.pem
+*.conf
+!examples/*.conf
+!systemd/**/*.conf
+tunnels.json
+clients.json
+groups.json
+pings.json
+settings.json
+device-names.json
+dhcp-reservations.json
+dhcp-sync-status.json
+*.bak
+*.bak-*
+*.prev
+*.tmp
+.env
+__pycache__/
+*.pyc
+.DS_Store

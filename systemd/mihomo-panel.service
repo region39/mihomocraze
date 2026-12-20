@@ -1,0 +1,19 @@
+[Unit]
+Description=Mihomo Panel (LAN-only WG/AWG & routing rules console on :9091)
+After=network-online.target mihomo.service nftables.service
+Wants=mihomo.service
+
+[Service]
+Type=simple
+User=mihomo
+Group=mihomo
+ExecStart=/usr/bin/python3 /opt/mihomo-panel/app.py
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/etc/mihomo /var/lib/mihomo
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

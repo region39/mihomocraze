@@ -1,5 +1,9 @@
 # MihomoCraze
 
+[![GitHub](https://img.shields.io/badge/GitHub-region39%2Fmihomocraze-181717?logo=github)](https://github.com/region39/mihomocraze)
+[![Core](https://img.shields.io/badge/Core-MetaCubeX%2Fmihomo-0e6f86)](https://github.com/MetaCubeX/mihomo)
+[![License: MIT](https://img.shields.io/badge/License-MIT-0ca678.svg)](LICENSE)
+
 ![MihomoCraze — умная маршрутизация, WG/AWG и фиксация MAC → IP](assets/mihomocraze-features.jpg)
 
 **MihomoCraze** — лёгкая self-hosted веб-панель управления домашним Linux-шлюзом на базе **Mihomo (Clash Meta)** + интерфейс управления устройствами и **DHCP (MAC → IP)** в стиле NetCraze/Keenetic, без `sudo` внутри веб-процесса и с безопасным перезапуском ядра.
@@ -125,6 +129,27 @@ mihomocraze/
 3. Откройте панель в локальной сети: `http://<GATEWAY_IP>:9091/`.
 
 > **Важно:** при использовании `nftables` на том же хосте с Docker после каждого `systemctl reload nftables` выполняйте `systemctl restart docker`, чтобы восстановить цепочки `DOCKER` / `DOCKER-USER`.
+
+---
+
+## Основа и благодарности (Upstream)
+
+**MihomoCraze** не форкает и не включает в себя исходный код сторонних ядер — это самостоятельная лёгкая панель управления поверх следующих открытых проектов:
+
+- **[MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo)** — ядро маршрутизации и прокси (Clash Meta), поддержка `WireGuard` / `AmneziaWG` и `TPROXY`.
+- **[MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat)** — база `geoip.metadb` для правила `GEOIP,RU,DIRECT`.
+- **[Zephyruso/zashboard](https://github.com/Zephyruso/zashboard)** — опциональный веб-дашборд мониторинга соединений (`:9090/ui/`).
+- **[AmneziaWG](https://github.com/amnezia-vpn/amneziawg-tools)** и **[WireGuard](https://www.wireguard.com/)** — протоколы защищённых туннелей.
+- **[dnsmasq](https://thekelleys.org.uk/dnsmasq/doc.html)** — локальный DNS и DHCP-сервер с фиксацией `MAC → IP`.
+- **[nftables](https://netfilter.org/projects/nftables/)** — firewall, NAT, hairpin и прозрачный перехват `TPROXY`.
+- **[bol-van/zapret2](https://github.com/bol-van/zapret2)** — опциональный локальный DPI-обход для `DIRECT`-выходов.
+
+---
+
+## Contributors
+
+- **[@region39](https://github.com/region39)** — автор проекта: идея, архитектура сети, требования, тестирование и эксплуатация на реальном шлюзе.
+- **Antigravity (Google DeepMind · Gemini)** — AI-ассистент разработки: безопасная `systemd.path`-синхронизация DHCP без `sudo`, замена/пакетное обновление туннелей, чистый перезапуск против утечки UDP-сокетов, вкладка «Устройства и DHCP» и модальные окна, дедупликация `STALE` ARP, санитизация репозитория, документация и обложка.
 
 ---
 

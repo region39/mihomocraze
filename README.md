@@ -50,8 +50,10 @@
 - **Попап «Политика»** прямо поверх таблицы — можно настроить маршрут устройства и не потерять фокус списка.
 - Защита адреса шлюза (`MC_GATEWAY_IP` / `MC_PROTECTED_MAC`) от случайного открепления или переназначения.
 
-### 5. Живая карточка `WAN / PPPoE` и `TPROXY`
+### 5. `WAN / PPPoE` и `DNS`: телеметрия, редактор подключения и резолвера
 - Read-only телеметрия `/api/wan` (обновляется каждые 10 с, 0 секретов): состояние `ppp0`, внешний IP, `MTU`, счётчики трафика, скорость физического линка, активные сегменты `inet mihomo_tproxy`, проверка `fwmark 0x200 lookup 200` и ключевые маршруты.
+- **Редактор PPPoE** (вкладка «Подключение WAN»): логин/пароль, `MTU/MRU`, сервис/концентратор, `defaultroute`/`persist`/`noccp`/LCP echo/`holdoff`/`maxfail`, импорт и экспорт JSON; правит `/etc/ppp/peers/rt` и `/etc/ppp/chap-secrets`, перезапускает `pppoe-rt`, ждёт поднятия `ppp0` и откатывается из бэкапа при ошибке. API: `/api/wan/config`, `/api/wan/export` (JSON содержит пароль PPPoE), `POST /api/wan/save`.
+- **DNS** (вкладка «DNS»): список IPv4 DNS в стиле Keenetic (добавление/удаление IP); известные адреса автоматически становятся DoH-провайдерами `dnscrypt-proxy` (`1.1.1.1`/`1.0.0.1` → Cloudflare, `9.9.9.9`/`149.112.112.112` → Quad9, `8.8.8.8`/`8.8.4.4` → Google), остальные IPv4 уходят как обычный DNS через `dnsmasq`. Настраиваются кэш и правила доменов `dnsmasq` (`/etc/dnsmasq.d/hub19.conf`), технические параметры `dnscrypt-proxy` (`/etc/dnscrypt-proxy/dnscrypt-proxy.toml`), импорт/экспорт JSON. Сохранение проверяет `dnsmasq --test`, `dnscrypt-proxy -check`, резолв `example.com` и откатывается при ошибке. API: `/api/dns/config`, `/api/dns/export`, `POST /api/dns/save`.
 
 ---
 
@@ -62,6 +64,11 @@
                      │
                      ├──▶ /etc/mihomo/panel/*.json   (состояние туннелей, групп, клиентов, DHCP)
                      ├──▶ mihomo -t ─▶ SIGTERM ─▶ Restart=always (автооткат при ошибке)
+                     ├──▶ /var/lib/mihomo/wan-helper.sock (root:mihomo 0660)
+                     │        ▼
+                     │  wan_helper.py (root, mihomo-wan-helper.service)
+                     │   ├─▶ /etc/ppp/peers/rt + chap-secrets (бэкап, pppoe-rt, откат)
+                     │   └─▶ /etc/dnsmasq.d/hub19.conf + dnscrypt-proxy.toml (--test/-check, restart, откат)
                      │
                      └──▶ dhcp-reservations.json
                               │  (systemd.path)
@@ -73,7 +80,10 @@
 ```
 
 - **Нет `sudo`, нет `CAP_NET_ADMIN` у веб-панели.**
+- Правка PPPoE/DNS вынесена в отдельный root-хелпер `wan_helper.py` с жёстким `ReadWritePaths` (`/etc/ppp`, `/etc/dnsmasq.d`, `/etc/dnscrypt-proxy`, `/var/lib/mihomo`); панель общается с ним только через локальный Unix-сокет.
 - Секреты (`private_key`, `pre_shared_key`, `api.secret`) **не отдаются** через API.
+- Пароль PPPoE не возвращается в `/api/wan/config` (только признак `password_set`) и попадает только в JSON по явному экспорту.
+- Перед записью PPPoE/DNS-конфигов создаются бэкапы в `/var/lib/mihomo/*-backups/`; при ошибке валидации или неподнятии `ppp0` конфиги автоматически откатываются.
 - Доступ без пароля разрешён **только из локальной подсети** (`LAN_NO_AUTH_NETS`), для остальных клиентов действует токен/cookie; включена CSRF-проверка заголовка `Origin` на `POST`.
 
 ---
@@ -84,10 +94,12 @@
 mihomocraze/
 ├── app.py                              # Бэкенд и HTTP API (Python stdlib, без зависимостей)
 ├── index.html                          # Весь интерфейс (single-file HTML/CSS/JS)
+├── wan_helper.py                       # Root-хелпер правки PPPoE/DNS через Unix-сокет (валидация, бэкапы, откат)
 ├── scripts/
 │   └── sync-lan-dhcp.py                # Безопасный генератор lan-dhcp.conf для systemd.path
 ├── systemd/
 │   ├── mihomo-panel.service            # Юнит панели (User=mihomo, strict sandbox)
+│   ├── mihomo-wan-helper.service       # Root-хелпер WAN/DNS (mihomo-wan-helper.service)
 │   ├── dhcp-reservations-sync.path     # Следит за dhcp-reservations.json
 │   ├── dhcp-reservations-sync.service  # Запускает sync-lan-dhcp.py
 │   ├── mihomo-tproxy-route.service     # ip rule fwmark 0x200 / table 200
@@ -110,21 +122,25 @@ mihomocraze/
 1. Скопируйте файлы на шлюз:
    ```bash
    sudo mkdir -p /opt/mihomo-panel /etc/mihomo/panel
-   sudo cp app.py index.html /opt/mihomo-panel/
+   sudo cp app.py index.html wan_helper.py /opt/mihomo-panel/
    sudo cp scripts/sync-lan-dhcp.py /usr/local/sbin/sync-lan-dhcp.py
    sudo chmod 700 /usr/local/sbin/sync-lan-dhcp.py
    sudo chown -R mihomo:mihomo /etc/mihomo/panel
    ```
-2. Установите systemd-юниты (при необходимости задайте `MC_GATEWAY_IP`, `MC_PROTECTED_MAC`, `MC_WAN_PHYS_IFACE` через `EnvironmentFile=`):
+2. Установите systemd-юниты (при необходимости задайте `MC_GATEWAY_IP`, `MC_PROTECTED_MAC`, `MC_WAN_PHYS_IFACE` и пути WAN/DNS из `examples/.env.example` через `EnvironmentFile=`):
    ```bash
    sudo cp systemd/mihomo-panel.service systemd/mihomo-tproxy-route.service \
+           systemd/mihomo-wan-helper.service \
            systemd/dhcp-reservations-sync.path systemd/dhcp-reservations-sync.service \
            /etc/systemd/system/
+   sudo mkdir -p /var/lib/mihomo
+   sudo chown mihomo:mihomo /var/lib/mihomo
    sudo mkdir -p /etc/systemd/system/mihomo.service.d
    sudo cp systemd/mihomo.service.d/*.conf /etc/systemd/system/mihomo.service.d/
    sudo systemctl daemon-reload
    sudo systemctl enable --now mihomo-tproxy-route.service mihomo.service \
-                              mihomo-panel.service dhcp-reservations-sync.path
+                              mihomo-panel.service dhcp-reservations-sync.path \
+                              mihomo-wan-helper.service
    ```
 3. Откройте панель в локальной сети: `http://<GATEWAY_IP>:9091/`.
 

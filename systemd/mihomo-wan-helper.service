@@ -1,0 +1,18 @@
+[Unit]
+Description=mihomo-panel privileged WAN/PPPoE helper (Unix socket)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /opt/mihomo-panel/wan_helper.py
+Restart=always
+RestartSec=2
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/etc/ppp /etc/dnsmasq.d /etc/dnscrypt-proxy /var/lib/mihomo
+PrivateTmp=true
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

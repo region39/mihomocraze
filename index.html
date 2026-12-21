@@ -34,7 +34,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font:14px/1.5
 ::-webkit-scrollbar-thumb:hover{background:#9aa5b1}
 
 .topbar{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-.topbar-in{max-width:1440px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.topbar-in{max-width:1520px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:10px;margin-right:auto}
 .brand-mark{width:30px;height:30px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;flex:none}
 .brand h1{margin:0;font-size:16px;font-weight:700;letter-spacing:-.02em}
@@ -54,8 +54,8 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font:14px/1.5
 .btn-sm{padding:5px 9px;font-size:12px;border-radius:7px}
 .btn-icon{padding:4px 6px;min-width:26px;height:26px;justify-content:center;border-radius:6px}
 
-.wrap{max-width:1440px;margin:0 auto;padding:20px 20px 48px}
-.layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+.wrap{max-width:1520px;margin:0 auto;padding:20px 20px 48px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:18px;align-items:start}
 .main-col{min-width:0}
 .help-aside{position:sticky;top:72px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;font-size:12.5px;line-height:1.48;color:var(--ink)}
 .help-aside h2{margin:0 0 10px;font-size:14px;font-weight:700;letter-spacing:-.015em;display:flex;align-items:center;gap:7px}
@@ -82,12 +82,12 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font:14px/1.5
 .chain-text{font:12px var(--mono);color:var(--ink);word-break:break-word}
 @media(max-width:1080px){.layout{grid-template-columns:1fr}.help-aside{position:static}}
 
-.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:20px;overflow-x:auto}
-.tab{appearance:none;background:none;border:0;border-bottom:2px solid transparent;padding:10px 14px;font:600 13.5px/1.2 var(--sans);color:var(--muted);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:7px}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:18px;overflow-x:visible;flex-wrap:wrap}
+.tab{appearance:none;background:none;border:0;border-bottom:2px solid transparent;padding:9px 10px;font:600 13px/1.2 var(--sans);color:var(--muted);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
 .tab:hover{color:var(--ink)}
 .tab:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:6px 6px 0 0}
 .tab.active{color:var(--accent);border-bottom-color:var(--accent)}
-.tab-count{font:600 11px/1 var(--mono);background:var(--line-soft);color:var(--muted);padding:2px 6px;border-radius:99px}
+.tab-count{font:600 11px/1 var(--mono);background:var(--line-soft);color:var(--muted);padding:2px 5px;border-radius:99px}
 .tab.active .tab-count{background:var(--accent-soft);color:#095a45}
 
 .pane{display:none}
@@ -139,7 +139,8 @@ tbody tr:hover{background:#fafbfd}
 @media(max-width:760px){.form-grid{grid-template-columns:1fr}}
 .field{display:flex;flex-direction:column;gap:5px}
 .field label{font-size:12px;font-weight:600;color:var(--ink)}
-.field input[type="text"],.field textarea,.field select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fbfcfd;color:var(--ink);font:13px/1.4 var(--sans)}
+.field input[type="text"],.field input[type="password"],.field input[type="number"],.field textarea,.field select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fbfcfd;color:var(--ink);font:13px/1.4 var(--sans)}
+.field input[readonly],.field input:disabled{background:var(--surface-sub);color:var(--muted);cursor:default}
 .field textarea{font:12.5px/1.5 var(--mono);resize:vertical;min-height:140px}
 .field input:focus,.field textarea:focus,.field select:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent);background:#fff}
 .check-line{display:inline-flex;align-items:center;gap:7px;font-size:13px;cursor:pointer;user-select:none;padding-bottom:6px}
@@ -216,6 +217,39 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
 .wan-details summary:hover{color:var(--ink)}
 .wan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px 14px;margin-top:8px;font-family:var(--mono);font-size:11.5px;color:var(--ink)}
 
+/* Keenetic-style WAN / PPPoE connection tab */
+.wan-form{display:flex;flex-direction:column;gap:14px;max-width:980px}
+.wan-group{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px}
+.wan-group h3{margin:0 0 12px;font-size:14.5px;font-weight:700;display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.wan-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px 14px;align-items:end}
+.wan-checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:4px 14px;margin-top:4px}
+.wan-note{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.45;overflow-wrap:anywhere}
+.wan-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.wan-actions label.btn{cursor:pointer}
+.wan-group>summary{cursor:pointer;list-style:none;display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:14.5px;font-weight:700;user-select:none}
+.wan-group>summary::-webkit-details-marker{display:none}
+.wan-group>summary::before{content:"▸";color:var(--muted);font-size:12px;width:10px;display:inline-block;transition:transform .12s}
+.wan-group[open]>summary::before{transform:rotate(90deg)}
+.wan-group[open]>summary{margin-bottom:12px}
+.wan-group>summary:hover{color:var(--accent)}
+.tip{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:var(--line-soft);color:var(--muted);font:700 10px/1 var(--sans);cursor:help;flex:none;user-select:none;vertical-align:middle}
+.tip:hover{background:var(--accent-soft);color:#095a45}
+.section-bar h2 .tip{width:17px;height:17px;font-size:10.5px}
+.field textarea{min-height:96px}
+.dns-srv-list{display:flex;flex-direction:column;gap:10px;max-width:520px}
+.dns-srv-wrap{display:flex;align-items:center;gap:6px}
+.dns-srv-wrap input{flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fbfcfd;color:var(--ink);font:13px/1.4 var(--sans)}
+.dns-srv-wrap input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent);background:#fff}
+.dns-srv-wrap input.bad{border-color:var(--danger);background:var(--danger-soft)}
+.dns-srv-btn{width:34px;height:34px;flex:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--muted);font:600 20px/1 var(--sans);cursor:pointer;padding:0}
+.dns-srv-btn:hover{background:var(--surface-sub);border-color:#bfc8d4;color:var(--ink)}
+.dns-srv-btn.del{color:var(--danger);border-color:#f2c9c5}
+.dns-srv-btn.del:hover{background:var(--danger-soft);border-color:#e5a59e}
+.dns-srv-btn svg{width:15px;height:15px}
+.dns-srv-hint{font-size:11.5px;color:var(--muted);min-height:16px;margin-top:3px}
+.dns-srv-hint.plain{color:var(--muted)}
+.dns-srv-hint.err{color:var(--danger)}
+
 /* Keenetic-style Devices & DHCP tab */
 .dev-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .dev-toolbar input[type="text"]{flex:1 1 220px;max-width:340px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fbfcfd;font:13px var(--sans);color:var(--ink)}
@@ -282,7 +316,7 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
   <div class="main-col">
   <section class="wan-card" id="wanCard" aria-label="WAN PPPoE и TPROXY">
     <div class="wan-row">
-      <span class="wan-title"><span class="wan-dot" id="wanDot"></span>WAN / PPPoE</span>
+      <span class="wan-title" title="WAN-подключение ppp0 через PPPoE и TPROXY-маршрутизация: статус, трафик, сегменты и шлюзы"><span class="wan-dot" id="wanDot"></span>WAN / PPPoE</span>
       <span class="badge badge-idle" id="wanState">проверяю…</span>
       <span class="wan-meta" id="wanIp"></span>
       <span class="wan-muted" id="wanStats"></span>
@@ -293,24 +327,29 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
       <span id="tpChips" style="display:inline-flex;gap:6px;flex-wrap:wrap"></span>
     </div>
     <details class="wan-details">
-      <summary>Маршруты TPROXY, исключения и шлюзы</summary>
+      <summary title="Таблица маршрутов TPROXY, исключённые сети и шлюзы по умолчанию">Маршруты TPROXY, исключения и шлюзы</summary>
       <div class="wan-grid" id="wanRoutes"></div>
       <div class="wan-muted" style="margin-top:7px">Исключены из TPROXY: LAN/RFC1918, DNS :53, non-IPv4. Режим <code>Zapret2</code>/<code>DIRECT</code> идёт через <code>nfqws2</code> (0 МБ VPN; Gemini/Antigravity исключены). Прокси: <code>192.168.1.107:7890</code>; <code>tun</code> и <code>dns</code> в Mihomo выключены.</div>
     </details>
   </section>
 
   <nav class="tabs" role="tablist">
-    <button class="tab active" type="button" role="tab" data-tab="tunnels">Туннели WG / AWG <span class="tab-count" id="cntTunnels">0</span></button>
-    <button class="tab" type="button" role="tab" data-tab="groups">Группы и маршруты <span class="tab-count" id="cntGroups">0</span></button>
-    <button class="tab" type="button" role="tab" data-tab="clients">Клиенты и трафик <span class="tab-count" id="cntClients">0</span></button>
-    <button class="tab" type="button" role="tab" data-tab="devices">Устройства и DHCP <span class="tab-count" id="cntDevices">0</span></button>
-    <button class="tab" type="button" role="tab" data-tab="trace">Проверка маршрута</button>
+    <button class="tab active" type="button" role="tab" data-tab="tunnels" title="Туннели WireGuard и AmneziaWG: загрузка .conf, пинг, активные/резерв, пакетное обновление">Туннели WG / AWG <span class="tab-count" id="cntTunnels">0</span></button>
+    <button class="tab" type="button" role="tab" data-tab="groups" title="Группы и маршруты: приоритет правил, списки доменов и подсетей, MATCH">Группы и маршруты <span class="tab-count" id="cntGroups">0</span></button>
+    <button class="tab" type="button" role="tab" data-tab="clients" title="Клиенты и живой трафик: активные соединения, персональные политики по IP">Клиенты и трафик <span class="tab-count" id="cntClients">0</span></button>
+    <button class="tab" type="button" role="tab" data-tab="devices" title="Устройства и DHCP: карточки устройств, фиксации MAC → IP в dnsmasq">Устройства и DHCP <span class="tab-count" id="cntDevices">0</span></button>
+    <button class="tab" type="button" role="tab" data-tab="trace" title="Проверка маршрута: куда пойдёт домен или IP">Проверка маршрута</button>
+    <button class="tab" type="button" role="tab" data-tab="wan" title="Подключение WAN (PPPoE): просмотр и редактирование, импорт/экспорт">Подключение WAN</button>
+    <button class="tab" type="button" role="tab" data-tab="dns" title="DNS: dnsmasq и dnscrypt-proxy DoH, серверы и пересылки, импорт/экспорт">DNS</button>
   </nav>
 
   <!-- TAB 1: TUNNELS -->
   <section class="pane active" id="pane-tunnels">
     <div class="section-bar">
-      <h2>Туннели WireGuard и AmneziaWG</h2>
+      <h2 title="Туннели WireGuard и AmneziaWG: загрузка .conf, проверка пинга, включение/резерв, пакетное обновление с перезапуском Mihomo">
+        Туннели WireGuard и AmneziaWG
+        <span class="tip" title="Туннели WireGuard и AmneziaWG: загрузка .conf, проверка пинга, включение/резерв, пакетное обновление с перезапуском Mihomo">?</span>
+      </h2>
       <div class="section-bar-actions">
         <button class="btn" id="btnPingAll" type="button">
           <svg class="ico" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
@@ -473,8 +512,9 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
   <!-- TAB 2: GROUPS & RULES -->
   <section class="pane" id="pane-groups">
     <div class="section-bar sticky-bar" id="groupsStickyBar">
-      <h2>
+      <h2 title="Приоритет групп и маршрутов: правила проверяются сверху вниз, внутри группы — слева направо">
         Приоритет групп и маршрутов (сверху вниз)
+        <span class="tip" title="Приоритет групп и маршрутов: правила проверяются сверху вниз, внутри группы — слева направо">?</span>
         <span class="badge badge-dirty hidden" id="dirtyBadge">есть несохранённые изменения</span>
       </h2>
       <div class="section-bar-actions">
@@ -525,7 +565,10 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
     <div class="groups-list" id="groupsList"></div>
 
     <div class="section-bar" style="margin-top:24px">
-      <h2>Списки доменов и подсетей (rule-providers)</h2>
+      <h2 title="Rule-providers: файлы списков доменов и подсетей, которые проверяют группы маршрутов">
+        Списки доменов и подсетей (rule-providers)
+        <span class="tip" title="Rule-providers: файлы списков доменов и подсетей, которые проверяют группы маршрутов">?</span>
+      </h2>
       <div class="section-bar-actions">
         <button class="btn btn-sm" id="btnToggleNewRule" type="button">
           <svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
@@ -628,8 +671,9 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
   <!-- TAB 3: CLIENTS & LIVE TRAFFIC -->
   <section class="pane" id="pane-clients">
     <div class="section-bar">
-      <h2>
+      <h2 title="Клиенты и живой трафик: активные соединения Mihomo и персональные политики устройств по IP">
         Клиенты и живой трафик
+        <span class="tip" title="Клиенты и живой трафик: активные соединения Mihomo и персональные политики устройств по IP">?</span>
         <span class="conn-stats" id="connTotals"></span>
       </h2>
       <div class="section-bar-actions">
@@ -741,7 +785,10 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
   <!-- TAB 4: DEVICES & DHCP RESERVATIONS -->
   <section class="pane" id="pane-devices">
     <div class="section-bar">
-      <h2>Устройства и фиксация MAC → IP</h2>
+      <h2 title="Устройства и DHCP: карточки устройств, DHCP-аренды dnsmasq и постоянные привязки MAC → IP">
+        Устройства и фиксация MAC → IP
+        <span class="tip" title="Устройства и DHCP: карточки устройств, DHCP-аренды dnsmasq и постоянные привязки MAC → IP">?</span>
+      </h2>
       <div class="section-bar-actions">
         <button class="btn btn-sm" id="btnRefreshDevices" type="button">Обновить</button>
         <button class="btn btn-primary btn-sm" id="btnOpenPinNew" type="button">
@@ -754,7 +801,7 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
     <div class="notice" style="margin-bottom:12px">
       <div>
         Для <b>LAN 1.x</b> (пул <code id="dhcpPoolLbl">192.168.1.33–192.168.1.152</code>) привязки пишутся прямо в <code>/etc/dnsmasq.d/lan-dhcp.conf</code> на <code>.107</code> с проверкой <code>dnsmasq --test</code>.
-        Для <b>VLAN 4 · 7.x</b> DHCP обслуживается внешним роутером — здесь можно переименовывать устройства и открывать их политику Mihomo.
+        Для <b>VLAN 4 · 7.x</b> DHCP пока выдаёт Кинетик (<code>.1</code>) — здесь можно переименовывать устройства и открывать их политику Mihomo.
       </div>
     </div>
 
@@ -763,7 +810,7 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
       <div class="form-grid" style="grid-template-columns:1fr 1fr 1fr">
         <div class="field">
           <label for="dhMac">MAC-адрес</label>
-          <input id="dhMac" type="text" placeholder="aa:bb:cc:dd:ee:ff" class="mono">
+          <input id="dhMac" type="text" placeholder="90:dd:5d:c5:a1:30" class="mono">
         </div>
         <div class="field">
           <label for="dhIp">Фиксированный IPv4 (192.168.1.2–254)</label>
@@ -825,7 +872,10 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
   <!-- TAB 5: TRACE -->
   <section class="pane" id="pane-trace">
     <div class="section-bar">
-      <h2>Куда пойдёт домен или IP</h2>
+      <h2 title="Проверка маршрута: покажет, в какую группу/туннель попадёт домен или IP с учётом клиентской политики">
+        Куда пойдёт домен или IP
+        <span class="tip" title="Проверка маршрута: покажет, в какую группу/туннель попадёт домен или IP с учётом клиентской политики">?</span>
+      </h2>
     </div>
     <div class="trace-box">
       <form class="trace-form" id="traceForm">
@@ -834,6 +884,312 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
         <button class="btn btn-primary" type="submit">Проверить</button>
       </form>
       <div id="traceOut"></div>
+    </div>
+  </section>
+
+  <!-- TAB 6: WAN / PPPoE CONNECTION -->
+  <section class="pane" id="pane-wan">
+    <div class="section-bar">
+      <h2 title="Просмотр и редактирование PPPoE-подключения ppp0: файлы /etc/ppp/peers/rt и /etc/ppp/chap-secrets, применение через перезапуск pppoe-rt с авто-откатом">
+        Подключение WAN — PPPoE
+        <span class="tip" title="Просмотр и редактирование PPPoE-подключения ppp0: файлы /etc/ppp/peers/rt и /etc/ppp/chap-secrets, применение через перезапуск pppoe-rt с авто-откатом">?</span>
+      </h2>
+      <div class="section-bar-actions">
+        <span class="badge badge-idle" id="wanCfgBadge">проверяю…</span>
+        <button class="btn btn-sm" id="btnWanCfgReload" type="button">Обновить</button>
+      </div>
+    </div>
+    <div class="wan-form" id="wanForm">
+      <div class="wan-group">
+        <h3 title="IPv6 на ppp0 сейчас не используется: в /etc/ppp/peers/rt нет IPv6-опций, на ppp0 нет IPv6-адресов">
+          Параметры IPv6
+          <span class="tip" title="IPv6 на ppp0 сейчас не используется: в /etc/ppp/peers/rt нет IPv6-опций, на ppp0 нет IPv6-адресов">?</span>
+        </h3>
+        <div class="wan-fields">
+          <div class="field">
+            <label for="wanIpv6">Настройка IPv6</label>
+            <input id="wanIpv6" type="text" readonly>
+          </div>
+          <div class="field">
+            <label for="wanIpv6Dns">IPv6 DNS</label>
+            <input id="wanIpv6Dns" type="text" readonly value="—">
+          </div>
+        </div>
+      </div>
+
+      <div class="wan-group">
+        <h3 title="Физический интерфейс WAN (USB 2.5GbE enx00e03a881479): MAC, имя устройства, скорость линка и MTU. Данные берутся из системы и не редактируются">
+          Требования провайдера
+          <span class="tip" title="Физический интерфейс WAN (USB 2.5GbE enx00e03a881479): MAC, имя устройства, скорость линка и MTU. Данные берутся из системы и не редактируются">?</span>
+        </h3>
+        <div class="wan-fields">
+          <div class="field">
+            <label for="wanMac">MAC-адрес</label>
+            <input id="wanMac" type="text" readonly>
+          </div>
+          <div class="field">
+            <label for="wanDevName">Имя устройства</label>
+            <input id="wanDevName" type="text" readonly>
+          </div>
+          <div class="field">
+            <label for="wanPhys">Интерфейс / линк</label>
+            <input id="wanPhys" type="text" readonly>
+          </div>
+          <div class="field">
+            <label for="wanPhysMtu">Физический MTU</label>
+            <input id="wanPhysMtu" type="text" readonly>
+          </div>
+        </div>
+      </div>
+
+      <div class="wan-group">
+        <h3 title="Параметры PPPoE: логин и пароль (chap-secrets), сервис/концентратор, MTU/MRU, IPv4 и DNS">
+          Аутентификация у провайдера (PPPoE / PPTP / L2TP)
+          <span class="tip" title="Параметры PPPoE: логин и пароль (chap-secrets), сервис/концентратор, MTU/MRU, IPv4 и DNS">?</span>
+        </h3>
+        <div class="wan-fields">
+          <div class="field">
+            <label for="wanProto">Тип (протокол)</label>
+            <input id="wanProto" type="text" readonly value="PPPoE (rp-pppoe.so)">
+          </div>
+          <div class="field">
+            <label for="wanUser">Имя пользователя</label>
+            <input id="wanUser" type="text" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="wanPass">Пароль</label>
+            <input id="wanPass" type="password" autocomplete="new-password" placeholder="оставить как есть">
+          </div>
+          <div class="field">
+            <label for="wanAuth">Проверка подлинности</label>
+            <input id="wanAuth" type="text" readonly>
+          </div>
+          <div class="field">
+            <label for="wanService">Имя сервиса</label>
+            <input id="wanService" type="text" placeholder="не задано">
+          </div>
+          <div class="field">
+            <label for="wanAc">Имя концентратора</label>
+            <input id="wanAc" type="text" placeholder="не задано">
+          </div>
+          <div class="field">
+            <label for="wanIpv4Mode">Настройка IPv4</label>
+            <input id="wanIpv4Mode" type="text" readonly>
+          </div>
+          <div class="field">
+            <label for="wanAddr">IPv4 адрес / peer</label>
+            <input id="wanAddr" type="text" readonly>
+          </div>
+          <div class="field">
+            <label for="wanMtu">Размер MTU</label>
+            <input id="wanMtu" type="number" min="576" max="1500">
+          </div>
+          <div class="field">
+            <label for="wanMru">Размер MRU</label>
+            <input id="wanMru" type="number" min="576" max="1500">
+          </div>
+          <div class="field">
+            <label for="wanDns1" title="Локальный резолвер .107: dnsmasq на 127.0.0.1:53 (его же получают клиенты LAN по DHCP)">IPv4 DNS 1 (локально)</label>
+            <input id="wanDns1" type="text" readonly title="Локальный резолвер .107: dnsmasq на 127.0.0.1:53 (его же получают клиенты LAN по DHCP)">
+          </div>
+          <div class="field">
+            <label for="wanDns2" title="DoH-апстрим .107: dnscrypt-proxy на 127.0.0.1:5053 (DoH: cloudflare/quad9/google); менять на вкладке DNS">IPv4 DNS 2 (локально)</label>
+            <input id="wanDns2" type="text" readonly title="DoH-апстрим .107: dnscrypt-proxy на 127.0.0.1:5053 (DoH: cloudflare/quad9/google); менять на вкладке DNS">
+          </div>
+        </div>
+        <div class="wan-checks">
+          <label class="check-line"><input type="checkbox" id="wanIgnoreDns"> Игнорировать DNSv4 интернет-провайдера</label>
+          <label class="check-line"><input type="checkbox" id="wanIgnoreDns6" disabled checked> Игнорировать DNSv6 интернет-провайдера</label>
+        </div>
+        <div class="wan-note" id="wanDnsNote"></div>
+      </div>
+
+      <div class="wan-group">
+        <h3 title="Опции pppd из /etc/ppp/peers/rt: маршрут по умолчанию, persist, noccp, LCP echo, holdoff, maxfail">
+          Дополнительные параметры pppd
+          <span class="tip" title="Опции pppd из /etc/ppp/peers/rt: маршрут по умолчанию, persist, noccp, LCP echo, holdoff, maxfail">?</span>
+        </h3>
+        <div class="wan-checks">
+          <label class="check-line"><input type="checkbox" id="wanOptDefaultroute"> defaultroute — маршрут по умолчанию</label>
+          <label class="check-line"><input type="checkbox" id="wanOptReplacedefaultroute"> replacedefaultroute — заменять default</label>
+          <label class="check-line"><input type="checkbox" id="wanOptNoipdefault"> noipdefault — IPv4 от провайдера</label>
+          <label class="check-line"><input type="checkbox" id="wanOptNoccp"> noccp — без CCP</label>
+          <label class="check-line"><input type="checkbox" id="wanOptPersist"> persist — переподключаться</label>
+          <label class="check-line"><input type="checkbox" id="wanOptHidePassword"> hide-password — не логировать пароль</label>
+        </div>
+        <div class="wan-fields" style="margin-top:10px">
+          <div class="field">
+            <label for="wanLcpInt">lcp-echo-interval, с</label>
+            <input id="wanLcpInt" type="number" min="0" max="3600">
+          </div>
+          <div class="field">
+            <label for="wanLcpFail">lcp-echo-failure</label>
+            <input id="wanLcpFail" type="number" min="1" max="100">
+          </div>
+          <div class="field">
+            <label for="wanHoldoff">holdoff, с</label>
+            <input id="wanHoldoff" type="number" min="0" max="600">
+          </div>
+          <div class="field">
+            <label for="wanMaxfail">maxfail</label>
+            <input id="wanMaxfail" type="number" min="0" max="100">
+          </div>
+        </div>
+        <div class="wan-note">
+          Файлы: <code>/etc/ppp/peers/rt</code>, <code>/etc/ppp/chap-secrets</code> (пароль), <code>/etc/ppp/ip-up.d/99-rt-default</code> (маршрут metric 50).
+          Сохранение перезапускает <code>pppoe-rt</code> — WAN кратковременно переподключается; при неудаче автоматически откатывается на бэкап.
+          Экспорт JSON содержит пароль PPPoE.
+        </div>
+      </div>
+
+      <div class="form-foot">
+        <span class="muted" id="wanCfgMeta"></span>
+        <div class="wan-actions">
+          <label class="btn" style="cursor:pointer">Импорт JSON
+            <input type="file" id="wanImportFile" accept=".json,application/json" class="hidden">
+          </label>
+          <button class="btn" id="btnWanExport" type="button">Экспорт JSON</button>
+          <button class="btn btn-primary" id="btnWanSave" type="button">Сохранить и применить</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 7: DNS -->
+  <section class="pane" id="pane-dns">
+    <div class="section-bar">
+      <h2 title="DNS .107: список DNS-серверов (IPv4 DNS), кэш и правила dnsmasq, при необходимости — технические настройки DoH-транспорта dnscrypt-proxy">
+        DNS — серверы, кэш и DoH
+        <span class="tip" title="DNS .107: список DNS-серверов (IPv4 DNS), кэш и правила dnsmasq, при необходимости — технические настройки DoH-транспорта dnscrypt-proxy">?</span>
+      </h2>
+      <div class="section-bar-actions">
+        <span class="badge badge-idle" id="dnsBadge">проверяю…</span>
+        <button class="btn btn-sm" id="btnDnsReload" type="button">Обновить</button>
+      </div>
+    </div>
+    <div class="wan-form" id="dnsForm">
+      <div class="wan-group">
+        <h3 title="Единственный список DNS-серверов для всей сети .107. Как IPv4 DNS 1/2/3 в Кинетике: + добавляет строку, корзина удаляет. По IP панель сама понимает, использовать DoH (Cloudflare/Quad9/Google) или обычный DNS.">
+          DNS-серверы (IPv4 DNS)
+          <span class="tip" title="Единственный список DNS-серверов для всей сети .107. Как IPv4 DNS 1/2/3 в Кинетике: + добавляет строку, корзина удаляет. По IP панель сама понимает, использовать DoH (Cloudflare/Quad9/Google) или обычный DNS.">?</span>
+        </h3>
+        <div class="dns-srv-list" id="dnsServerList"></div>
+        <div class="wan-note" id="dnsServerNote">
+          Это <b>единственный список DNS-серверов</b> — его используют и клиенты, и dnsmasq. Подсказка под каждым IP показывает, чем он станет:
+          <b>1.1.1.1 / 1.0.0.1</b> → Cloudflare DoH, <b>9.9.9.9 / 149.112.112.112</b> → Quad9 DoH, <b>8.8.8.8 / 8.8.4.4</b> → Google DoH;
+          остальной IPv4 (например <code>77.88.8.8</code>) → обычный DNS через dnsmasq (<code>server=&lt;IP&gt;</code>). Добавить сервер — <b>+</b> у IPv4 DNS 1, удалить — корзина.
+        </div>
+      </div>
+
+      <div class="wan-group">
+        <h3 title="dnsmasq — локальный кэширующий резолвер на .107: слушает :53, пересылает запросы по списку DNS-серверов выше и применяет правила для отдельных доменов. Файл /etc/dnsmasq.d/hub19.conf">
+          dnsmasq: кэш и правила доменов
+          <span class="tip" title="dnsmasq — локальный кэширующий резолвер на .107: слушает :53, пересылает запросы по списку DNS-серверов выше и применяет правила для отдельных доменов. Файл /etc/dnsmasq.d/hub19.conf">?</span>
+        </h3>
+        <div class="wan-fields">
+          <div class="field">
+            <label for="dnsUpstream" title="Формируется автоматически по списку DNS-серверов: для DoH-адресов — 127.0.0.1#5053 (dnscrypt-proxy), для обычных IP — server=IP">Куда пересылает (авто)</label>
+            <input id="dnsUpstream" type="text" readonly title="Строки server= из hub19.conf формируются автоматически по списку IPv4 DNS: для DoH-адресов — 127.0.0.1#5053 (dnscrypt-proxy), для обычных IP — server=IP">
+          </div>
+          <div class="field">
+            <label for="dnsCacheSize" title="cache-size в hub19.conf — размер кэша dnsmasq в записях (сейчас 10000)">Кэш, записей</label>
+            <input id="dnsCacheSize" type="number" min="0" max="1000000" title="cache-size в hub19.conf — размер кэша dnsmasq в записях (сейчас 10000)">
+          </div>
+          <div class="field">
+            <label for="dnsEdnsMax" title="edns-packet-max в hub19.conf — максимальный размер EDNS-пакета (сейчас 1232)">EDNS packet max</label>
+            <input id="dnsEdnsMax" type="number" min="512" max="4096" title="edns-packet-max в hub19.conf — максимальный размер EDNS-пакета (сейчас 1232)">
+          </div>
+          <div class="field">
+            <label for="dnsListeners" title="Адреса и порты, которые слушает dnsmasq (127.0.0.1, LAN, VLAN 4, wg0)">Слушает :53</label>
+            <input id="dnsListeners" type="text" readonly title="Адреса и порты, которые слушает dnsmasq (127.0.0.1, LAN, VLAN 4, wg0)">
+          </div>
+        </div>
+        <div class="wan-checks">
+          <label class="check-line" title="filter-AAAA: вырезать AAAA-запросы/ответы, чтобы IPv6-клиенты не обходили IPv4-фильтр"><input type="checkbox" id="dnsFilterAAAA"> filter-AAAA (фильтр IPv6 AAAA)</label>
+          <label class="check-line" title="domain-needed: не пересылать в интернет запросы без точки (локальные имена)"><input type="checkbox" id="dnsDomainNeeded"> domain-needed (только полные имена)</label>
+          <label class="check-line" title="bogus-priv: не пересылать в интернет PTR-запросы для приватных сетей"><input type="checkbox" id="dnsBogusPriv"> bogus-priv (PTR приватных сетей)</label>
+          <label class="check-line" title="stop-dns-rebind: отбрасывать ответы с приватными адресами (защита от DNS rebinding)"><input type="checkbox" id="dnsStopRebind"> stop-dns-rebind (защита от rebinding)</label>
+        </div>
+        <div class="field" style="margin-top:10px">
+          <label for="dnsServerRules" title="Строки server=/домен/upstream из hub19.conf: точечная пересылка доменов на другой DNS. Пустой upstream (server=/домен/) = локальный ответ/NXDOMAIN. По одному правилу на строку">Пересылка доменов: server=/домен/upstream (по строке)</label>
+          <textarea id="dnsServerRules" rows="6" spellcheck="false" placeholder="server=/lan/192.168.1.106&#10;server=/mask.icloud.com/" title="Строки server=/домен/upstream из hub19.conf: точечная пересылка доменов на другой DNS. Пустой upstream (server=/домен/) = локальный ответ/NXDOMAIN. По одному правилу на строку"></textarea>
+        </div>
+        <div class="wan-note">Пересылка обновляется сама по списку <b>DNS-серверы</b>: DoH-IP идут через dnscrypt-proxy <code>127.0.0.1#5053</code>, обычные — напрямую <code>server=IP</code>. Здесь можно менять кэш, фильтры и правила для отдельных доменов. Правки применяются перезапуском <code>dnsmasq</code> после <code>dnsmasq --test</code>.</div>
+      </div>
+
+      <details class="wan-group" id="dnsDohDetails">
+        <summary title="Технические параметры DoH-транспорта dnscrypt-proxy: listen, bootstrap DNS и фильтры. Список DoH-серверов берётся из блока «DNS-серверы» выше">
+          Дополнительно: dnscrypt-proxy (DoH), bootstrap и фильтры
+          <span class="tip" title="Технические параметры DoH-транспорта dnscrypt-proxy: listen, bootstrap DNS и фильтры. Список DoH-серверов берётся из блока «DNS-серверы» выше">?</span>
+        </summary>
+        <div class="wan-fields">
+          <div class="field">
+            <label for="dnsDohListen" title="listen_addresses из dnscrypt-proxy.toml — локальный адрес DoH-прокси">Слушает DoH-прокси</label>
+            <input id="dnsDohListen" type="text" readonly title="listen_addresses из dnscrypt-proxy.toml — локальный адрес DoH-прокси">
+          </div>
+          <div class="field">
+            <label for="dnsBootstrap" title="bootstrap_resolvers — обычные DNS только для разрешения адресов DoH-серверов (через запятую, IP:порт). 8.8.8.8:53 здесь не добавляет Google в DoH-серверы">Bootstrap DNS (только для адресов DoH, через запятую)</label>
+            <input id="dnsBootstrap" type="text" placeholder="1.1.1.1:53, 9.9.9.9:53" title="bootstrap_resolvers — обычные DNS только для разрешения адресов DoH-серверов (через запятую, IP:порт). 8.8.8.8:53 здесь не добавляет Google в DoH-серверы">
+          </div>
+        </div>
+        <div class="wan-checks">
+          <label class="check-line" title="doh_servers: разрешить DoH-серверы"><input type="checkbox" id="dnsDohServers"> doh_servers (разрешить DoH)</label>
+          <label class="check-line" title="require_dnssec: требовать поддержку DNSSEC от выбранных серверов"><input type="checkbox" id="dnsRequireDnssec"> require_dnssec (только DNSSEC)</label>
+          <label class="check-line" title="require_nolog: выбирать только серверы с политикой без логов"><input type="checkbox" id="dnsRequireNolog"> require_nolog (без логов)</label>
+          <label class="check-line" title="require_nofilter: выбирать серверы, не фильтрующие ответы"><input type="checkbox" id="dnsRequireNofilter"> require_nofilter (без фильтрации)</label>
+        </div>
+        <div class="wan-note">
+          Это <b>не список серверов</b>, а служебные настройки DoH-транспорта. DoH-провайдеры автоматически берутся из блока <b>«DNS-серверы»</b> выше
+          (1.1.1.1/1.0.0.1 → Cloudflare, 9.9.9.9/149.112.112.112 → Quad9, 8.8.8.8/8.8.4.4 → Google).
+          <b>Bootstrap DNS</b> (в т.ч. <code>8.8.8.8:53</code>) нужен только для разрешения имён DoH-серверов и провайдеров не добавляет.
+          Чекбоксы — фильтры <code>dnscrypt-proxy</code>: <code>doh_servers</code> разрешает DoH-транспорт; <code>require_dnssec</code>, <code>require_nolog</code>, <code>require_nofilter</code> отбирают серверы с DNSSEC / без логов / без фильтрации.
+          После сохранения: <code>dnscrypt-proxy -check</code>, перезапуск <code>dnscrypt-proxy</code> и <code>dnsmasq</code>, проверка resolve <code>example.com</code>; при ошибке — авто-откат.
+        </div>
+      </details>
+
+      <details class="wan-group" id="dnsClientsDetails">
+        <summary title="Справочно: какой DNS видят клиенты (LAN по DHCP, VLAN 4, wg0) и резолвер самого .107">
+          Справочно: клиенты и DHCP
+          <span class="tip" title="Справочно: какой DNS видят клиенты (LAN по DHCP, VLAN 4, wg0) и резолвер самого .107">?</span>
+        </summary>
+        <div class="wan-fields">
+          <div class="field">
+            <label for="dnsDhcpDns" title="DNS-сервер, который DHCP .107 выдаёт клиентам LAN (из /etc/dnsmasq.d/lan-dhcp.conf)">LAN 1.x (DHCP)</label>
+            <input id="dnsDhcpDns" type="text" readonly title="DNS-сервер, который DHCP .107 выдаёт клиентам LAN (из /etc/dnsmasq.d/lan-dhcp.conf)">
+          </div>
+          <div class="field">
+            <label for="dnsVlan4" title="Клиенты VLAN 4 (192.168.7.0/24) используют dnsmasq на 192.168.7.2 или DNS Кинетика 192.168.7.1">VLAN 4</label>
+            <input id="dnsVlan4" type="text" readonly value="192.168.7.2 (или 192.168.7.1 Кинетик)" title="Клиенты VLAN 4 (192.168.7.0/24) используют dnsmasq на 192.168.7.2 или DNS Кинетика 192.168.7.1">
+          </div>
+          <div class="field">
+            <label for="dnsWgDns" title="Клиенты WireGuard wg0 (192.168.8.0/24) используют dnsmasq на 192.168.8.1">wg0 (192.168.8.0/24)</label>
+            <input id="dnsWgDns" type="text" readonly value="192.168.8.1" title="Клиенты WireGuard wg0 (192.168.8.0/24) используют dnsmasq на 192.168.8.1">
+          </div>
+          <div class="field">
+            <label for="dnsResolv" title="Локальный /etc/resolv.conf самого .107 (генерируется NetworkManager)">resolv.conf .107</label>
+            <input id="dnsResolv" type="text" readonly title="Локальный /etc/resolv.conf самого .107 (генерируется NetworkManager)">
+          </div>
+          <div class="field">
+            <label for="dnsProviderState" title="Использовать ли DNS провайдера через pppd usepeerdns (переключается на вкладке «Подключение WAN»)">DNS провайдера (pppd)</label>
+            <input id="dnsProviderState" type="text" readonly title="Использовать ли DNS провайдера через pppd usepeerdns (переключается на вкладке «Подключение WAN»)">
+          </div>
+        </div>
+        <div class="wan-note">
+          Файлы: <code>/etc/dnsmasq.d/hub19.conf</code>, <code>/etc/dnscrypt-proxy/dnscrypt-proxy.toml</code>, DHCP-опция — <code>/etc/dnsmasq.d/lan-dhcp.conf</code>.
+          Блокировки/фильтрация доменов и DoH-переключатель провайдера PPPoE — на вкладке <a href="#" id="dnsWanLink">«Подключение WAN»</a>.
+        </div>
+      </details>
+
+      <div class="form-foot">
+        <span class="muted" id="dnsCfgMeta"></span>
+        <div class="wan-actions">
+          <label class="btn" style="cursor:pointer">Импорт JSON
+            <input type="file" id="dnsImportFile" accept=".json,application/json" class="hidden">
+          </label>
+          <button class="btn" id="btnDnsExport" type="button">Экспорт JSON</button>
+          <button class="btn btn-primary" id="btnDnsSave" type="button">Сохранить и применить</button>
+        </div>
+      </div>
     </div>
   </section>
   </div><!-- /.main-col -->
@@ -2598,7 +2954,7 @@ async function loadWan() {
     const rBox = document.getElementById('wanRoutes');
     if (rBox) {
       const lines = [];
-      (d.routes && d.routes.defaults || []).slice(0, 1).forEach(x => lines.push('<div><b>default:</b> ' + _escWan(x.replace(/^default\s+/, '')) + '</div>'));
+      (d.routes && d.routes.defaults || []).forEach(x => lines.push('<div><b>default:</b> ' + _escWan(x.replace(/^default\s+/, '')) + '</div>'));
       lines.push('<div><b>tproxy:</b> fwmark ' + _escWan(tp.mark) + ' → table ' + _escWan(tp.table) + (tp.rule_ok ? ' (ok)' : ' (MISSING!)') + '</div>');
       (d.routes && d.routes.extra || []).forEach(x => lines.push('<div><b>' + _escWan(x.label) + ':</b> ' + _escWan(x.route) + '</div>'));
       rBox.innerHTML = lines.join('');
@@ -2608,6 +2964,511 @@ async function loadWan() {
 document.getElementById('wanRefreshBtn')?.addEventListener('click', loadWan);
 loadWan();
 setInterval(() => { if (!document.hidden) loadWan(); }, 10000);
+
+// === WAN / PPPoE connection tab ===
+let wanCfgState = null;
+let wanRuntimeState = null;
+function wanToast(msg, kind = 'ok') {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.className = 'toast show ' + kind;
+  clearTimeout(window._wanToastTimer);
+  window._wanToastTimer = setTimeout(() => el.classList.remove('show'), kind === 'err' ? 6500 : 4200);
+}
+function wanSetVal(id, v) {
+  const el = document.getElementById(id);
+  if (el) el.value = v == null ? '' : String(v);
+}
+function wanSetChk(id, v) {
+  const el = document.getElementById(id);
+  if (el) el.checked = !!v;
+}
+function applyWanForm(cfg) {
+  if (!cfg || typeof cfg !== 'object') return;
+  wanSetVal('wanUser', cfg.username);
+  wanSetVal('wanMtu', cfg.mtu);
+  wanSetVal('wanMru', cfg.mru);
+  wanSetVal('wanService', cfg.service);
+  wanSetVal('wanAc', cfg.concentrator);
+  wanSetVal('wanLcpInt', cfg.lcp_echo_interval);
+  wanSetVal('wanLcpFail', cfg.lcp_echo_failure);
+  wanSetVal('wanHoldoff', cfg.holdoff);
+  wanSetVal('wanMaxfail', cfg.maxfail);
+  const fl = cfg.flags || {};
+  wanSetChk('wanOptDefaultroute', fl.defaultroute);
+  wanSetChk('wanOptReplacedefaultroute', fl.replacedefaultroute);
+  wanSetChk('wanOptNoipdefault', fl.noipdefault);
+  wanSetChk('wanOptNoccp', fl.noccp);
+  wanSetChk('wanOptPersist', fl.persist);
+  wanSetChk('wanOptHidePassword', fl.hide_password);
+  wanSetChk('wanIgnoreDns', !fl.usepeerdns);
+  const passEl = document.getElementById('wanPass');
+  if (passEl) {
+    passEl.value = '';
+    passEl.placeholder = cfg.password_set ? '•••••••• (не изменять)' : 'не задан — введи пароль';
+  }
+}
+function applyWanReadonly(cfg) {
+  const c = cfg || {};
+  wanSetVal('wanIpv6', c.ipv6_mode === 'used' ? 'Используется' : 'Не используется');
+  wanSetVal('wanIpv6Dns', c.ipv6_mode === 'used' ? '—' : '— (IPv6 выключен)');
+  wanSetVal('wanMac', c.mac || '—');
+  wanSetVal('wanDevName', c.device_name || '—');
+  const spd = c.phys_speed_mbps ? (' · ' + c.phys_speed_mbps + ' Мбит/с') : '';
+  wanSetVal('wanPhys', (c.phys_iface || '—') + spd);
+  wanSetVal('wanPhysMtu', c.phys_mtu || '—');
+  wanSetVal('wanAuth', c.auth_mode === 'chap' ? 'CHAP' : (c.auth_mode === 'pap' ? 'PAP' : 'Авто (CHAP/PAP)'));
+  wanSetVal('wanIpv4Mode', c.ipv4_mode === 'auto' ? 'Автоматическая (noipdefault)' : (c.ipv4_mode || '—'));
+  const dns = c.dns_local || {};
+  wanSetVal('wanDns1', (dns.dnsmasq || '—') + ' — dnsmasq');
+  const doh = (dns.doh_servers || []).join(', ');
+  wanSetVal('wanDns2', (dns.dnscrypt || '—') + ' — dnscrypt-proxy' + (doh ? (' (' + doh + ', DoH)') : ''));
+  const note = document.getElementById('wanDnsNote');
+  if (note) {
+    const ignore = !(c.flags && c.flags.usepeerdns);
+    note.textContent = ignore
+      ? 'DNSv4 провайдера игнорируются (usepeerdns выключен). Локальный DNS: dnsmasq :53 → dnscrypt-proxy :5053 (DoH).'
+      : 'Включён usepeerdns: pppd получает DNS провайдера и может перезаписать /etc/resolv.conf.';
+  }
+}
+async function loadWanConfig() {
+  const badge = document.getElementById('wanCfgBadge');
+  try {
+    const r = await fetch('/api/wan/config', { cache: 'no-store', credentials: 'same-origin' });
+    const j = await r.json().catch(() => ({ ok: false, error: 'HTTP ' + r.status }));
+    if (!r.ok || j.ok === false) throw new Error(j.error || ('HTTP ' + r.status));
+    wanCfgState = j.config || {};
+    wanRuntimeState = j.runtime || {};
+    applyWanForm(wanCfgState);
+    applyWanReadonly(wanCfgState);
+    const rt = wanRuntimeState;
+    if (badge) {
+      badge.className = 'badge ' + (rt.up ? 'badge-ok' : 'badge-bad');
+      badge.textContent = rt.up ? ('ppp0 UP · ' + (rt.ip || '')) : 'ppp0 DOWN';
+    }
+    wanSetVal('wanAddr', rt.up ? ((rt.ip || '') + ' / peer ' + (rt.peer || '')) : 'нет IP (ppp0 DOWN)');
+    const meta = document.getElementById('wanCfgMeta');
+    if (meta) {
+      meta.textContent = 'Файл изменён: ' + (wanCfgState.updated_at || '—') + ' · ' +
+        ((wanCfgState.paths && wanCfgState.paths.peers) || '/etc/ppp/peers/rt');
+    }
+  } catch (e) {
+    if (badge) {
+      badge.className = 'badge badge-bad';
+      badge.textContent = 'хелпер недоступен';
+    }
+    wanToast('WAN: ' + e.message, 'err');
+  }
+}
+async function saveWanConfig() {
+  const btn = document.getElementById('btnWanSave');
+  if (btn.disabled) return;
+  btn.disabled = true;
+  try {
+    const fl = (wanCfgState && wanCfgState.flags) || {};
+    const body = {
+      username: (document.getElementById('wanUser')?.value || '').trim(),
+      password: (document.getElementById('wanPass')?.value || ''),
+      mtu: Number(document.getElementById('wanMtu')?.value || 0),
+      mru: Number(document.getElementById('wanMru')?.value || 0),
+      service: (document.getElementById('wanService')?.value || '').trim(),
+      concentrator: (document.getElementById('wanAc')?.value || '').trim(),
+      lcp_echo_interval: Number(document.getElementById('wanLcpInt')?.value || 0),
+      lcp_echo_failure: Number(document.getElementById('wanLcpFail')?.value || 0),
+      holdoff: Number(document.getElementById('wanHoldoff')?.value || 0),
+      maxfail: Number(document.getElementById('wanMaxfail')?.value || 0),
+      flags: {
+        defaultroute: !!document.getElementById('wanOptDefaultroute')?.checked,
+        replacedefaultroute: !!document.getElementById('wanOptReplacedefaultroute')?.checked,
+        noipdefault: !!document.getElementById('wanOptNoipdefault')?.checked,
+        noccp: !!document.getElementById('wanOptNoccp')?.checked,
+        persist: !!document.getElementById('wanOptPersist')?.checked,
+        hide_password: !!document.getElementById('wanOptHidePassword')?.checked,
+        usepeerdns: !(document.getElementById('wanIgnoreDns')?.checked),
+        noauth: !!fl.noauth,
+      },
+    };
+    const r = await fetch('/api/wan/save', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const j = await r.json().catch(() => ({ ok: false, error: 'HTTP ' + r.status }));
+    if (!r.ok || j.ok === false) throw new Error(j.error || ('HTTP ' + r.status));
+    wanToast(j.message || 'Сохранено', 'ok');
+    await loadWanConfig();
+    await loadWan();
+  } catch (e) {
+    wanToast('Не сохранено: ' + e.message, 'err');
+  } finally {
+    btn.disabled = false;
+  }
+}
+async function exportWanConfig() {
+  try {
+    const r = await fetch('/api/wan/export', { cache: 'no-store', credentials: 'same-origin' });
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({}));
+      throw new Error(j.error || ('HTTP ' + r.status));
+    }
+    const blob = await r.blob();
+    const cd = r.headers.get('Content-Disposition') || '';
+    const m = cd.match(/filename="([^"]+)"/);
+    const fn = m ? m[1] : 'wan-pppoe-export.json';
+    const a = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    a.href = url;
+    a.download = fn;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    wanToast('Экспортировано: ' + fn + ' (файл содержит пароль PPPoE)', 'ok');
+  } catch (e) {
+    wanToast('Ошибка экспорта: ' + e.message, 'err');
+  }
+}
+document.querySelector('.tab[data-tab="wan"]')?.addEventListener('click', loadWanConfig);
+document.getElementById('btnWanCfgReload')?.addEventListener('click', loadWanConfig);
+document.getElementById('btnWanSave')?.addEventListener('click', saveWanConfig);
+document.getElementById('btnWanExport')?.addEventListener('click', exportWanConfig);
+document.getElementById('wanImportFile')?.addEventListener('change', (ev) => {
+  const f = ev.target.files && ev.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(String(reader.result || '{}'));
+      const cfg = (data && typeof data.config === 'object' && data.config) ? data.config : data;
+      if (!cfg || typeof cfg !== 'object') throw new Error('в файле нет объекта config');
+      if (!wanCfgState) wanCfgState = { flags: cfg.flags || {} };
+      if (cfg.flags && typeof cfg.flags === 'object') wanCfgState.flags = Object.assign({}, wanCfgState.flags || {}, cfg.flags);
+      applyWanForm(cfg);
+      if (typeof cfg.password === 'string') {
+        const pel = document.getElementById('wanPass');
+        if (pel) pel.value = cfg.password;
+      }
+      wanToast('Импортировано в форму — проверь поля и нажми «Сохранить и применить».', 'ok');
+    } catch (e) {
+      wanToast('Ошибка импорта: ' + e.message, 'err');
+    } finally {
+      ev.target.value = '';
+    }
+  };
+  reader.onerror = () => wanToast('Не удалось прочитать файл', 'err');
+  reader.readAsText(f);
+});
+
+
+
+// === DNS tab ===
+let dnsCfgState = null;
+function dnsSetVal(id, v) {
+  const el = document.getElementById(id);
+  if (el) el.value = v == null ? '' : String(v);
+}
+function dnsSetChk(id, v) {
+  const el = document.getElementById(id);
+  if (el) el.checked = !!v;
+}
+const DNS_DOH_MAP = {
+  '1.1.1.1': { key: 'cloudflare', label: 'Cloudflare DoH', hostname: 'cloudflare-dns.com' },
+  '1.0.0.1': { key: 'cloudflare', label: 'Cloudflare DoH', hostname: 'cloudflare-dns.com' },
+  '9.9.9.9': { key: 'quad9', label: 'Quad9 DoH', hostname: 'dns.quad9.net' },
+  '149.112.112.112': { key: 'quad9', label: 'Quad9 DoH', hostname: 'dns.quad9.net' },
+  '8.8.8.8': { key: 'google', label: 'Google DoH', hostname: 'dns.google' },
+  '8.8.4.4': { key: 'google', label: 'Google DoH', hostname: 'dns.google' },
+};
+const DNS_DOH_BY_PROVIDER = {
+  cloudflare: { ip: '1.1.1.1', label: 'Cloudflare DoH' },
+  quad9: { ip: '9.9.9.9', label: 'Quad9 DoH' },
+  google: { ip: '8.8.8.8', label: 'Google DoH' },
+};
+function dnsValidIPv4(s) {
+  const parts = String(s || '').trim().split('.');
+  if (parts.length !== 4) return false;
+  return parts.every(p => /^\d{1,3}$/.test(p) && Number(p) >= 0 && Number(p) <= 255);
+}
+function dnsServerInfo(ip) {
+  return DNS_DOH_MAP[String(ip || '').trim()] || null;
+}
+function dnsServersFromState(state) {
+  if (state && Array.isArray(state.servers) && state.servers.length) {
+    return state.servers.map(x => String(x || '').trim()).filter(Boolean);
+  }
+  const out = [];
+  const add = (ip) => { if (dnsValidIPv4(ip) && !out.includes(ip)) out.push(ip); };
+  ((state && state.dnscrypt && state.dnscrypt.server_names) || []).forEach(n => {
+    if (DNS_DOH_BY_PROVIDER[n]) { add(DNS_DOH_BY_PROVIDER[n].ip); return; }
+    const m = String(n).match(/^(cloudflare|quad9|google)-(\d+)-(\d+)-(\d+)-(\d+)$/);
+    if (m) add(m.slice(2).join('.'));
+  });
+  ((state && state.dnsmasq && state.dnsmasq.upstreams) || (state && state.dnsmasq && state.dnsmasq.upstream ? [state.dnsmasq.upstream] : [])).forEach(u => {
+    if (String(u) === '127.0.0.1#5053') return;
+    add(String(u).split('#')[0]);
+  });
+  return out.length ? out : ['1.1.1.1', '9.9.9.9'];
+}
+function updateDnsServerHints() {
+  const box = document.getElementById('dnsServerList');
+  if (!box) return;
+  const inputs = Array.from(box.querySelectorAll('.dns-srv-input'));
+  const providers = [];
+  let plain = 0;
+  inputs.forEach((inp, i) => {
+    const ip = inp.value.trim();
+    const hint = box.querySelector('[data-hint="' + i + '"]');
+    const info = dnsServerInfo(ip);
+    const valid = dnsValidIPv4(ip);
+    inp.classList.toggle('bad', !!ip && !valid);
+    if (hint) {
+      if (!ip) {
+        hint.textContent = 'введи IPv4, например 1.1.1.1 или 8.8.8.8';
+        hint.className = 'dns-srv-hint';
+      } else if (!valid) {
+        hint.textContent = 'некорректный IPv4-адрес';
+        hint.className = 'dns-srv-hint err';
+      } else if (info) {
+        hint.textContent = '→ ' + info.label + ' (' + info.hostname + ')';
+        hint.className = 'dns-srv-hint';
+      } else {
+        hint.textContent = '→ обычный DNS через dnsmasq (server=' + ip + ')';
+        hint.className = 'dns-srv-hint plain';
+      }
+    }
+    if (valid) {
+      if (info) {
+        if (!providers.includes(info.label)) providers.push(info.label);
+      } else {
+        plain++;
+      }
+    }
+  });
+  // подсказки под строками IPv4 DNS уже показывают провайдера/обычный DNS
+}
+function renderDnsServers(servers) {
+  const box = document.getElementById('dnsServerList');
+  if (!box) return;
+  let list = Array.isArray(servers) ? servers.map(x => String(x || '').trim()).slice(0, 8) : [];
+  if (!list.length) list = ['1.1.1.1', '9.9.9.9'];
+  box.innerHTML = list.map((ip, i) => {
+    const addBtn = i === 0
+      ? '<button type="button" class="dns-srv-btn add" data-dns-add title="Добавить DNS-сервер">+</button>'
+      : '';
+    const delBtn = i > 0
+      ? '<button type="button" class="dns-srv-btn del" data-dns-del="' + i + '" title="Удалить DNS-сервер"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg></button>'
+      : '';
+    return '<div class="field dns-srv-row">' +
+      '<label for="dnsSrv' + i + '">IPv4 DNS ' + (i + 1) + '</label>' +
+      '<div class="dns-srv-wrap">' +
+      '<input id="dnsSrv' + i + '" class="dns-srv-input" type="text" value="' + _escWan(ip) + '" placeholder="' + (i === 0 ? 'например 1.1.1.1' : 'например 8.8.8.8') + '" autocomplete="off" spellcheck="false">' +
+      addBtn + delBtn +
+      '</div>' +
+      '<div class="dns-srv-hint" data-hint="' + i + '"></div>' +
+      '</div>';
+  }).join('');
+  box.querySelectorAll('.dns-srv-input').forEach(inp => inp.addEventListener('input', updateDnsServerHints));
+  box.querySelector('[data-dns-add]')?.addEventListener('click', () => {
+    const vals = Array.from(box.querySelectorAll('.dns-srv-input')).map(x => x.value.trim());
+    if (vals.length >= 8) {
+      wanToast('DNS: максимум 8 серверов', 'err');
+      return;
+    }
+    vals.push('');
+    renderDnsServers(vals);
+    const inputs = box.querySelectorAll('.dns-srv-input');
+    inputs[inputs.length - 1]?.focus();
+  });
+  box.querySelectorAll('[data-dns-del]').forEach(btn => btn.addEventListener('click', () => {
+    const vals = Array.from(box.querySelectorAll('.dns-srv-input')).map(x => x.value.trim());
+    vals.splice(Number(btn.dataset.dnsDel), 1);
+    renderDnsServers(vals.length ? vals : ['']);
+  }));
+  updateDnsServerHints();
+}
+function collectDnsServers() {
+  const inputs = Array.from(document.querySelectorAll('#dnsServerList .dns-srv-input'));
+  const out = [];
+  const seen = new Set();
+  inputs.forEach((inp, i) => {
+    const ip = inp.value.trim();
+    if (!ip) throw new Error('IPv4 DNS ' + (i + 1) + ': пустое поле');
+    if (!dnsValidIPv4(ip)) throw new Error('IPv4 DNS ' + (i + 1) + ': некорректный IPv4 — ' + ip);
+    if (seen.has(ip)) throw new Error('IPv4 DNS ' + (i + 1) + ': дубликат ' + ip);
+    seen.add(ip);
+    out.push(ip);
+  });
+  if (!out.length) throw new Error('Добавь хотя бы один IPv4 DNS-сервер');
+  return out;
+}
+function applyDnsForm(state) {
+  const cfg = (state && state.dnsmasq) || {};
+  const dc = (state && state.dnscrypt) || {};
+  dnsSetVal('dnsCacheSize', cfg.cache_size);
+  dnsSetVal('dnsEdnsMax', cfg.edns_packet_max);
+  dnsSetChk('dnsFilterAAAA', cfg.filter_aaaa);
+  dnsSetChk('dnsDomainNeeded', cfg.domain_needed);
+  dnsSetChk('dnsBogusPriv', cfg.bogus_priv);
+  dnsSetChk('dnsStopRebind', cfg.stop_dns_rebind);
+  dnsSetVal('dnsServerRules', (cfg.domain_servers || []).join('\n'));
+  dnsSetVal('dnsDohListen', (dc.listen_addresses || []).join(', '));
+  dnsSetVal('dnsBootstrap', (dc.bootstrap_resolvers || []).join(', '));
+  dnsSetChk('dnsDohServers', dc.doh_servers);
+  dnsSetChk('dnsRequireDnssec', dc.require_dnssec);
+  dnsSetChk('dnsRequireNolog', dc.require_nolog);
+  dnsSetChk('dnsRequireNofilter', dc.require_nofilter);
+  renderDnsServers(dnsServersFromState(state || {}));
+}
+function applyDnsReadonly(ro) {
+  const r = ro || {};
+  dnsSetVal('dnsUpstream', (r.upstreams || []).join(', '));
+  dnsSetVal('dnsListeners', (r.listeners || []).join(', '));
+  dnsSetVal('dnsDhcpDns', (r.dhcp_dns || []).join(', ') || '—');
+  dnsSetVal('dnsResolv', (r.resolv_conf || []).join(', ') || '—');
+  dnsSetVal('dnsProviderState', r.provider_dns_ignored
+    ? 'игнорируются (usepeerdns выключен)'
+    : 'используются (usepeerdns включён — см. WAN)');
+  const badge = document.getElementById('dnsBadge');
+  if (badge) {
+    const both = (r.dnsmasq_active === 'active') && (r.dnscrypt_active === 'active');
+    badge.className = 'badge ' + (both ? 'badge-ok' : 'badge-bad');
+    badge.textContent = 'dnsmasq: ' + (r.dnsmasq_active || '?') + ' · dnscrypt: ' + (r.dnscrypt_active || '?');
+  }
+  const meta = document.getElementById('dnsCfgMeta');
+  if (meta) {
+    meta.textContent = 'Файл изменён: ' + (r.updated_at || '—') + ' · ' + (r.hub_path || '/etc/dnsmasq.d/hub19.conf');
+  }
+}
+async function loadDnsConfig() {
+  const badge = document.getElementById('dnsBadge');
+  try {
+    const r = await fetch('/api/dns/config', { cache: 'no-store', credentials: 'same-origin' });
+    const j = await r.json().catch(() => ({ ok: false, error: 'HTTP ' + r.status }));
+    if (!r.ok || j.ok === false) throw new Error(j.error || ('HTTP ' + r.status));
+    dnsCfgState = j;
+    applyDnsForm(dnsCfgState);
+    applyDnsReadonly(dnsCfgState.readonly || {});
+  } catch (e) {
+    if (badge) {
+      badge.className = 'badge badge-bad';
+      badge.textContent = 'DNS-хелпер недоступен';
+    }
+    wanToast('DNS: ' + e.message, 'err');
+  }
+}
+async function saveDnsConfig() {
+  const btn = document.getElementById('btnDnsSave');
+  if (btn.disabled) return;
+  let servers;
+  try {
+    servers = collectDnsServers();
+  } catch (e) {
+    wanToast('DNS: ' + e.message, 'err');
+    return;
+  }
+  btn.disabled = true;
+  try {
+    const body = {
+      servers: servers,
+      dnsmasq: {
+        cache_size: Number(document.getElementById('dnsCacheSize')?.value || 0),
+        edns_packet_max: Number(document.getElementById('dnsEdnsMax')?.value || 0),
+        filter_aaaa: !!document.getElementById('dnsFilterAAAA')?.checked,
+        domain_needed: !!document.getElementById('dnsDomainNeeded')?.checked,
+        bogus_priv: !!document.getElementById('dnsBogusPriv')?.checked,
+        stop_dns_rebind: !!document.getElementById('dnsStopRebind')?.checked,
+        domain_servers: (document.getElementById('dnsServerRules')?.value || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean),
+      },
+      dnscrypt: {
+        doh_servers: !!document.getElementById('dnsDohServers')?.checked,
+        bootstrap_resolvers: (document.getElementById('dnsBootstrap')?.value || ''),
+        require_dnssec: !!document.getElementById('dnsRequireDnssec')?.checked,
+        require_nolog: !!document.getElementById('dnsRequireNolog')?.checked,
+        require_nofilter: !!document.getElementById('dnsRequireNofilter')?.checked,
+      },
+    };
+    const r = await fetch('/api/dns/save', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const j = await r.json().catch(() => ({ ok: false, error: 'HTTP ' + r.status }));
+    if (!r.ok || j.ok === false) throw new Error(j.error || ('HTTP ' + r.status));
+    wanToast(j.message || 'DNS сохранён', 'ok');
+    await loadDnsConfig();
+  } catch (e) {
+    wanToast('DNS не сохранён: ' + e.message, 'err');
+  } finally {
+    btn.disabled = false;
+  }
+}
+async function exportDnsConfig() {
+  try {
+    const r = await fetch('/api/dns/export', { cache: 'no-store', credentials: 'same-origin' });
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({}));
+      throw new Error(j.error || ('HTTP ' + r.status));
+    }
+    const blob = await r.blob();
+    const cd = r.headers.get('Content-Disposition') || '';
+    const m = cd.match(/filename="([^"]+)"/);
+    const fn = m ? m[1] : 'dns-config-export.json';
+    const a = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    a.href = url;
+    a.download = fn;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    wanToast('Экспортировано: ' + fn, 'ok');
+  } catch (e) {
+    wanToast('Ошибка экспорта DNS: ' + e.message, 'err');
+  }
+}
+document.querySelector('.tab[data-tab="dns"]')?.addEventListener('click', loadDnsConfig);
+document.getElementById('btnDnsReload')?.addEventListener('click', loadDnsConfig);
+document.getElementById('btnDnsSave')?.addEventListener('click', saveDnsConfig);
+document.getElementById('btnDnsExport')?.addEventListener('click', exportDnsConfig);
+document.getElementById('dnsWanLink')?.addEventListener('click', (ev) => {
+  ev.preventDefault();
+  document.querySelector('.tab[data-tab="wan"]')?.click();
+});
+document.getElementById('dnsImportFile')?.addEventListener('change', (ev) => {
+  const f = ev.target.files && ev.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(String(reader.result || '{}'));
+      const src = (data && (data.dnsmasq || data.dnscrypt)) ? data : (data && data.config && (data.config.dnsmasq || data.config.dnscrypt) ? data.config : null);
+      if (!src) throw new Error('в файле нет объектов dnsmasq/dnscrypt');
+      const cur = dnsCfgState || {};
+      const merged = {
+        servers: Array.isArray(src.servers) ? src.servers.slice() : null,
+        dnsmasq: Object.assign({}, (cur.dnsmasq || {}), (src.dnsmasq || {})),
+        dnscrypt: Object.assign({}, (cur.dnscrypt || {}), (src.dnscrypt || {})),
+        readonly: cur.readonly || {},
+      };
+      if (!Array.isArray(merged.servers) || !merged.servers.length) {
+        merged.servers = dnsServersFromState(merged);
+      }
+      dnsCfgState = merged;
+      applyDnsForm(merged);
+      applyDnsReadonly(merged.readonly);
+      wanToast('Импортировано в форму — проверь поля и нажми «Сохранить и применить».', 'ok');
+    } catch (e) {
+      wanToast('Ошибка импорта DNS: ' + e.message, 'err');
+    } finally {
+      ev.target.value = '';
+    }
+  };
+  reader.onerror = () => wanToast('Не удалось прочитать файл', 'err');
+  reader.readAsText(f);
+});
 
 
 

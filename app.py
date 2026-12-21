@@ -12,6 +12,7 @@ import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import threading
 import time
@@ -44,6 +45,7 @@ REAL_PROXIES_SEED = BASE / "confs" / "real-proxies.yaml"
 UI_HTML = Path("/opt/mihomo-panel/index.html")
 MIHOMO_BIN = "/usr/local/bin/mihomo"
 MIHOMO_API = "http://127.0.0.1:9090"
+WAN_HELPER_SOCKET = Path(os.environ.get("MC_WAN_HELPER_SOCKET", "/var/lib/mihomo/wan-helper.sock"))
 
 LISTEN_HOST = "0.0.0.0"
 LISTEN_PORT = 9091
@@ -1545,6 +1547,83 @@ def get_wan_status() -> dict:
     }
 
 
+def wan_helper_call(payload: dict, timeout: float = 45.0) -> dict:
+    """Call the root-owned WAN/DNS helper over a local Unix socket."""
+    s = None
+    try:
+        s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        s.settimeout(timeout)
+        s.connect(str(WAN_HELPER_SOCKET))
+        s.sendall((json.dumps(payload, ensure_ascii=False) + "\n").encode("utf-8"))
+        buf = b""
+        while b"\n" not in buf:
+            chunk = s.recv(65536)
+            if not chunk:
+                break
+            buf += chunk
+        line = buf.split(b"\n", 1)[0].decode("utf-8", errors="replace").strip()
+        if not line:
+            raise ValueError("WAN-хелпер не вернул ответ")
+        res = json.loads(line)
+        if not isinstance(res, dict):
+            raise ValueError("Некорректный ответ WAN-хелпера")
+        if not res.get("ok"):
+            raise ValueError(str(res.get("error") or "Ошибка WAN-хелпера"))
+        return res
+    except FileNotFoundError:
+        raise ValueError("WAN-хелпер не запущен (mihomo-wan-helper.service)")
+    except socket.timeout:
+        raise ValueError("WAN-хелпер не ответил вовремя")
+    except json.JSONDecodeError as e:
+        raise ValueError(f"Некорректный JSON от WAN-хелпера: {e}")
+    except OSError as e:
+        raise ValueError(f"Ошибка связи с WAN-хелпером: {e}")
+    finally:
+        if s is not None:
+            try:
+                s.close()
+            except Exception:
+                pass
+
+
+def get_wan_config_view(include_password: bool = False) -> dict:
+    res = wan_helper_call({"action": "get_config", "include_password": include_password})
+    wan = get_wan_status()
+    return {
+        "config": res.get("config") or {},
+        "runtime": wan.get("ppp") or {},
+        "routes": wan.get("routes") or {},
+        "tproxy": wan.get("tproxy") or {},
+    }
+
+
+def build_wan_export() -> dict:
+    res = wan_helper_call({"action": "get_config", "include_password": True})
+    return {
+        "format": "mihomocraze-wan-pppoe",
+        "version": 1,
+        "exported_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "source": f"{socket.gethostname()} ({PROTECTED_IP})",
+        "note": "Файл содержит пароль PPPoE — храни аккуратно.",
+        "config": res.get("config") or {},
+    }
+
+
+def build_dns_export() -> dict:
+    res = wan_helper_call({"action": "get_dns_config"})
+    dns = res.get("dns") or {}
+    return {
+        "format": "mihomocraze-dns",
+        "version": 1,
+        "exported_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "source": f"{socket.gethostname()} ({PROTECTED_IP})",
+        "note": "Настройки dnsmasq (hub19.conf) и dnscrypt-proxy (dnscrypt-proxy.toml); секретов нет.",
+        "servers": dns.get("servers") or [],
+        "dnsmasq": dns.get("dnsmasq") or {},
+        "dnscrypt": dns.get("dnscrypt") or {},
+    }
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         return
@@ -1649,6 +1728,44 @@ class Handler(BaseHTTPRequestHandler):
 
         if path == "/api/wan":
             self._json(200, get_wan_status())
+            return
+        if path == "/api/wan/config":
+            try:
+                view = get_wan_config_view(False)
+                self._json(200, {"ok": True, **view})
+            except ValueError as e:
+                self._json(503, {"ok": False, "error": str(e)})
+            return
+        if path == "/api/wan/export":
+            try:
+                data = build_wan_export()
+            except ValueError as e:
+                self._json(503, {"ok": False, "error": str(e)})
+                return
+            fn = "wan-pppoe-export-" + time.strftime("%Y%m%d-%H%M%S") + ".json"
+            body = json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")
+            self._send(200, "application/json; charset=utf-8", body, {
+                "Content-Disposition": f'attachment; filename="{fn}"',
+            })
+            return
+        if path == "/api/dns/config":
+            try:
+                res = wan_helper_call({"action": "get_dns_config"})
+                self._json(200, {"ok": True, **(res.get("dns") or {})})
+            except ValueError as e:
+                self._json(503, {"ok": False, "error": str(e)})
+            return
+        if path == "/api/dns/export":
+            try:
+                data = build_dns_export()
+            except ValueError as e:
+                self._json(503, {"ok": False, "error": str(e)})
+                return
+            fn = "dns-config-export-" + time.strftime("%Y%m%d-%H%M%S") + ".json"
+            body = json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")
+            self._send(200, "application/json; charset=utf-8", body, {
+                "Content-Disposition": f'attachment; filename="{fn}"',
+            })
             return
         if path == "/api/devices":
             self._json(200, build_devices_snapshot())
@@ -2425,6 +2542,49 @@ class Handler(BaseHTTPRequestHandler):
                 closed = close_connections() if body.get("close_conns", False) else 0
                 extra = f" Сброшено соед.: {closed}." if closed else ""
                 self._json(200, {"ok": True, "settings": new_s, "closed": closed, "message": msg + extra})
+                return
+
+            if path == "/api/wan/save":
+                raw_cfg = body.get("config") if isinstance(body.get("config"), dict) else body
+                if not isinstance(raw_cfg, dict):
+                    raise ValueError("Некорректные данные WAN")
+                cfg = dict(raw_cfg)
+                if body.get("force_restart"):
+                    cfg["force_restart"] = True
+                res = wan_helper_call({"action": "save", "config": cfg}, timeout=65)
+                wan = get_wan_status()
+                self._json(200, {
+                    "ok": True,
+                    "changed": bool(res.get("changed")),
+                    "restarted": bool(res.get("restarted")),
+                    "backup": res.get("backup", ""),
+                    "message": res.get("message", ""),
+                    "config": res.get("config") or get_wan_config_view(False).get("config") or {},
+                    "runtime": wan.get("ppp") or {},
+                })
+                return
+
+            if path == "/api/dns/save":
+                raw_cfg = body.get("config") if isinstance(body.get("config"), dict) else body
+                if not isinstance(raw_cfg, dict):
+                    raise ValueError("Некорректные данные DNS")
+                cfg = {
+                    "dnsmasq": raw_cfg.get("dnsmasq") if isinstance(raw_cfg.get("dnsmasq"), dict) else {},
+                    "dnscrypt": raw_cfg.get("dnscrypt") if isinstance(raw_cfg.get("dnscrypt"), dict) else {},
+                }
+                if "servers" in raw_cfg:
+                    cfg["servers"] = raw_cfg.get("servers")
+                if body.get("force_restart"):
+                    cfg["force_restart"] = True
+                res = wan_helper_call({"action": "save_dns_config", "config": cfg}, timeout=65)
+                self._json(200, {
+                    "ok": True,
+                    "changed": bool(res.get("changed")),
+                    "restarted": bool(res.get("restarted")),
+                    "backup": res.get("backup", ""),
+                    "message": res.get("message", ""),
+                    "dns": res.get("dns") or {},
+                })
                 return
 
             if path == "/api/dhcp/pin":

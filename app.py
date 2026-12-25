@@ -901,6 +901,9 @@ external-controller-cors:
     - http://localhost:9091
   allow-private-network: true
 
+profile:
+  store-selected: false
+
 tun:
   enable: false
 
@@ -996,6 +999,11 @@ def apply_config(
             os.chmod(CONFIG_PREV, 0o600)
         os.replace(CONFIG_NEW, CONFIG_FILE)
         os.chmod(CONFIG_FILE, 0o600)
+
+        try:
+            (BASE / "cache.db").unlink()
+        except OSError:
+            pass
 
         ok_r, msg_r = restart_mihomo_core()
         if not ok_r:

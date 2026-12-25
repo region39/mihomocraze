@@ -282,6 +282,97 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
 .modal-close:hover{background:var(--surface-sub);color:var(--ink);border-color:var(--line)}
 .modal-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:10px;border-top:1px solid var(--line-soft);flex-wrap:wrap}
 
+@media(max-width:760px){
+  html,body{overflow-x:hidden;max-width:100%}
+  .topbar-in{padding:9px 12px;gap:8px}
+  .brand{gap:8px;min-width:0}
+  .brand h1{font-size:14.5px}
+  .status-pill{font-size:11px;padding:2px 7px}
+  .top-actions{width:100%;justify-content:flex-end;gap:6px}
+  .top-actions .btn{padding:6px 10px;font-size:12px;min-height:34px}
+  .wrap{padding:12px 12px 40px}
+  .layout{gap:14px}
+
+  .tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;scroll-snap-type:x proximity;margin:0 -12px 14px;padding:0 12px;gap:2px}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:none;padding:9px 10px;font-size:12.5px;min-height:38px;scroll-snap-align:start}
+
+  .wan-card{padding:11px 12px;margin-bottom:12px}
+  .wan-meta,.wan-muted{overflow-wrap:anywhere}
+  .wan-grid{grid-template-columns:1fr}
+  .notice{padding:10px 12px;font-size:12.5px;overflow-wrap:anywhere}
+
+  .section-bar{gap:8px;margin-bottom:10px}
+  .section-bar h2{font-size:14px;flex-wrap:wrap}
+  .section-bar-actions{width:100%;gap:6px}
+  .section-bar-actions .btn{min-height:35px;font-size:12px;padding:6px 10px}
+  .section-bar.sticky-bar{position:static;margin:0 0 12px;padding:10px 12px}
+  .section-bar.sticky-bar.is-dirty{position:fixed;left:10px;right:10px;bottom:10px;top:auto;z-index:40;margin:0;padding:10px 12px;box-shadow:0 10px 28px rgba(0,0,0,.22)}
+  .section-bar.sticky-bar.is-dirty h2{font-size:13px}
+
+  .form-panel,.rule-editor,.trace-box,.wan-group,.help-aside{padding:13px}
+  .form-grid{grid-template-columns:1fr !important;gap:10px}
+  .wan-fields,.wan-checks{grid-template-columns:1fr}
+  .dns-srv-list{max-width:100%}
+  .form-foot{flex-direction:column;align-items:stretch;gap:8px}
+  .form-foot>div,.wan-actions{width:100%;display:flex;flex-wrap:wrap;gap:6px}
+  .form-foot>div .btn,.wan-actions .btn{flex:1 1 auto;justify-content:center;min-height:36px}
+
+  input[type="text"],input[type="password"],input[type="number"],select,textarea{font-size:16px !important}
+  .group-name-input{font-size:15px !important;min-width:0;max-width:none;flex:1 1 130px;border-color:var(--line-soft);background:var(--surface-sub);padding:5px 8px}
+
+  .group-row{padding:12px}
+  .group-head{gap:6px}
+  .group-now{width:100%;padding-left:2px}
+  .group-controls{margin-left:0;width:100%;gap:6px}
+  .group-controls select{flex:1 1 170px;min-width:0;max-width:100%;min-height:36px}
+  .sub-col{flex:1 1 100%;min-width:0}
+  .inline-select{width:100%;max-width:100%;min-height:36px}
+  .btn-icon,.chip-act{min-width:30px;height:30px;padding:4px 7px}
+  .chip.rule-chip{max-width:100%;flex-wrap:wrap}
+
+  .rename-bar{padding:8px}
+  .rename-bar input{max-width:none;flex:1 1 100%}
+  .rename-bar .btn{width:100%;justify-content:center;min-height:34px}
+
+  #matchPanel > div{flex-direction:column;align-items:stretch !important}
+  #matchPanel > div > div{width:100%}
+  #optMatchTarget{width:100%;max-width:100%;min-height:36px}
+  #btnSaveMatch{width:100%;justify-content:center;min-height:36px}
+
+  .trace-form input{flex:1 1 100% !important;min-width:0}
+  .trace-form button{width:100%;justify-content:center;min-height:38px}
+  .trace-result{grid-template-columns:1fr;gap:2px 0;padding:10px 12px}
+  .trace-result dt{margin-top:6px;font-size:11.5px}
+  .trace-result dt:first-child{margin-top:0}
+
+  .dev-toolbar input[type="text"],.conn-filter-bar input{min-width:0;max-width:none;flex:1 1 100%}
+  .dev-sync{margin-left:0;width:100%}
+  .seg-pill{min-height:32px;padding:5px 10px}
+
+  .table-wrap:has(table.mob-cards){overflow-x:visible}
+  table.mob-cards,table.mob-cards tbody{display:block;width:100%}
+  table.mob-cards thead{display:none}
+  table.mob-cards tr{display:flex;flex-direction:column;gap:7px;padding:12px;border-bottom:1px solid var(--line)}
+  table.mob-cards tr:last-child{border-bottom:0}
+  table.mob-cards td{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:0 !important;border:0 !important;width:100%;min-width:0;text-align:left !important;white-space:normal !important;word-break:break-word}
+  table.mob-cards td:first-child{display:block;padding-bottom:7px !important;border-bottom:1px solid var(--line-soft) !important;margin-bottom:2px}
+  table.mob-cards td[data-label]::before{content:attr(data-label);flex:none;font:600 11.5px/1.4 var(--sans);color:var(--muted);padding-top:1px}
+  table.mob-cards td[data-stack]{flex-direction:column;align-items:stretch;gap:4px}
+  table.mob-cards td.mob-acts{display:flex !important;flex-wrap:wrap;gap:6px;justify-content:flex-start !important;padding-top:7px !important;border-top:1px dashed var(--line-soft) !important;margin-top:2px}
+  table.mob-cards td.mob-acts .btn{min-height:34px;font-size:12px;padding:5px 10px}
+  table.mob-cards td.mob-acts > div{flex-wrap:wrap;width:100%}
+  table.mob-cards td.empty{display:block;text-align:center !important;padding:20px 10px !important}
+  .domain-pill{max-width:100%}
+
+  .modal-backdrop{padding:10px;align-items:flex-end}
+  .modal-card{max-height:90vh;overflow-y:auto;padding:15px}
+  .modal-foot{flex-direction:column;align-items:stretch}
+  .modal-foot>div{width:100%;display:flex;gap:8px}
+  .modal-foot>div .btn{flex:1;justify-content:center;min-height:38px}
+  .toast{left:12px;right:12px;bottom:12px;max-width:none}
+}
+
 </style>
 </head>
 <body>
@@ -490,7 +581,7 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
 
     <div class="panel">
       <div class="table-wrap">
-        <table>
+        <table class="mob-cards">
           <thead>
             <tr>
               <th>Туннель</th>
@@ -737,7 +828,7 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
 
     <div class="panel">
       <div class="table-wrap">
-        <table>
+        <table class="mob-cards">
           <thead>
             <tr>
               <th class="sortable" data-sort-table="clients" data-sort-key="client">Клиент<span class="sort-ind">↕</span></th>
@@ -763,7 +854,7 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
 
     <div class="panel">
       <div class="table-wrap">
-        <table>
+        <table class="mob-cards">
           <thead>
             <tr>
               <th class="sortable" data-sort-table="conns" data-sort-key="client">Клиент<span class="sort-ind">↕</span></th>
@@ -850,7 +941,7 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
 
     <div class="panel">
       <div class="table-wrap">
-        <table>
+        <table class="mob-cards">
           <thead>
             <tr>
               <th class="sortable" data-sort-table="devices" data-sort-key="client">Клиент<span class="sort-ind">↕</span></th>
@@ -1380,6 +1471,7 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
       document.querySelectorAll('.pane').forEach(p => p.classList.toggle('active', p.id === 'pane-' + currentTab));
       if (currentTab === 'clients') loadConns(false);
       if (currentTab === 'devices') loadDevices(false);
+      if (window.innerWidth <= 760) btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
       syncConnPoll();
     });
   });
@@ -1431,11 +1523,11 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
             ${t.note ? `<span class="muted">${esc(t.note)}</span>` : ''}
           </div>
         </td>
-        <td class="mono">${esc(t.server)}:${esc(t.port)}</td>
-        <td class="mono">${esc(t.ip)} <span class="muted">mtu ${esc(t.mtu)}</span></td>
-        <td>${proto}${t.has_psk ? ' <span class="badge badge-idle">PSK</span>' : ''}</td>
-        <td>${pingHtml}</td>
-        <td style="text-align:right;white-space:nowrap">
+        <td class="mono" data-label="Endpoint">${esc(t.server)}:${esc(t.port)}</td>
+        <td class="mono" data-label="IP / MTU">${esc(t.ip)} <span class="muted">mtu ${esc(t.mtu)}</span></td>
+        <td data-label="Протокол">${proto}${t.has_psk ? ' <span class="badge badge-idle">PSK</span>' : ''}</td>
+        <td data-label="Пинг">${pingHtml}</td>
+        <td class="mob-acts" style="text-align:right;white-space:nowrap">
           <button class="btn btn-sm" data-act="replace" data-name="${esc(t.name)}" title="Обновить адрес, ключи или заменить .conf без сброса групп и клиентов">Заменить</button>
           <button class="btn btn-sm" data-act="toggle" data-name="${esc(t.name)}" data-en="${t.enabled ? 0 : 1}">${t.enabled ? 'В резерв' : 'Включить'}</button>
           <button class="btn btn-sm btn-danger" data-act="del" data-name="${esc(t.name)}">Удалить</button>
@@ -2312,11 +2404,11 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
               ${subIp}${subMac}${cidrHint}${noteHtml}
             </div>
           </td>
-          <td>${policyBadge(c.policy, c.target)}</td>
-          <td>${protos}</td>
-          <td>${chainHtml}${domHtml}</td>
-          <td class="mono" style="white-space:nowrap">↓ ${fmtBytes(c.download)}<br><span class="muted">↑ ${fmtBytes(c.upload)}</span></td>
-          <td style="text-align:right;white-space:nowrap">
+          <td data-label="Политика">${policyBadge(c.policy, c.target)}</td>
+          <td data-label="Протокол">${protos}</td>
+          <td data-label="Выходы / домены" data-stack="1">${chainHtml}${domHtml}</td>
+          <td class="mono" data-label="Трафик" style="white-space:nowrap"><span>↓ ${fmtBytes(c.download)}<br><span class="muted">↑ ${fmtBytes(c.upload)}</span></span></td>
+          <td class="mob-acts" style="text-align:right;white-space:nowrap">
             ${c.active ? `<button class="btn btn-sm" data-clfilter="${esc(c.ip)}">Фильтр</button> <button class="btn btn-sm" data-clclose="${esc(c.ip)}" title="Сбросить текущие соединения клиента">Сбросить</button>` : ''}${pinBtn}
             <button class="btn btn-sm" data-cledit="${esc(c.ip)}">Настроить</button>
           </td>
@@ -2344,11 +2436,11 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
         const ruleStr = x.rule_payload ? `${x.rule} [${x.rule_payload}]` : (x.rule || 'MATCH');
         return `<tr>
           <td>${who}</td>
-          <td class="mono">${esc(x.host)}${x.dst_port ? `<span class="muted">:${esc(x.dst_port)}</span>` : ''}</td>
-          <td><span class="badge badge-proto ${x.network === 'udp' ? 'udp' : ''}">${esc(x.network || '—')}</span></td>
-          <td class="mono" style="font-size:12px">${esc(ruleStr)}</td>
-          <td class="chain-text">${esc(x.exit)}</td>
-          <td class="mono" style="text-align:right;white-space:nowrap">↓ ${fmtBytes(x.download)}<br><span class="muted">↑ ${fmtBytes(x.upload)}</span></td>
+          <td class="mono" data-label="Назначение">${esc(x.host)}${x.dst_port ? `<span class="muted">:${esc(x.dst_port)}</span>` : ''}</td>
+          <td data-label="Протокол"><span class="badge badge-proto ${x.network === 'udp' ? 'udp' : ''}">${esc(x.network || '—')}</span></td>
+          <td class="mono" data-label="Правило" style="font-size:12px">${esc(ruleStr)}</td>
+          <td class="chain-text" data-label="Выход">${esc(x.exit)}</td>
+          <td class="mono" data-label="Трафик" style="text-align:right;white-space:nowrap"><span>↓ ${fmtBytes(x.download)}<br><span class="muted">↑ ${fmtBytes(x.upload)}</span></span></td>
         </tr>`;
       }).join('');
     }
@@ -2672,14 +2764,14 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
             </div>
           </div>
         </td>
-        <td>
-          <span class="dev-ip-line">${esc(d.ip || '—')} ${pinIco}</span>
-          <span class="dev-mac">${esc(d.mac || '—')}</span>
+        <td data-label="Адрес">
+          <div><span class="dev-ip-line">${esc(d.ip || '—')} ${pinIco}</span>
+          <span class="dev-mac">${esc(d.mac || '—')}</span></div>
         </td>
-        <td><span class="dev-seg">${esc(d.segment)}</span>${srcSub}</td>
-        <td style="font-size:12.5px;color:var(--muted)">${connStatusText(d)}</td>
-        <td>${policyBadge(d.policy || 'default', d.policy_target || '')}</td>
-        <td style="text-align:right;white-space:nowrap"><div style="display:inline-flex;gap:5px;align-items:center">${acts.join('')}</div></td>
+        <td data-label="Сегмент"><div><span class="dev-seg">${esc(d.segment)}</span>${srcSub}</div></td>
+        <td data-label="Статус" style="font-size:12.5px;color:var(--muted)">${connStatusText(d)}</td>
+        <td data-label="Политика">${policyBadge(d.policy || 'default', d.policy_target || '')}</td>
+        <td class="mob-acts" style="text-align:right;white-space:nowrap"><div style="display:inline-flex;gap:5px;align-items:center">${acts.join('')}</div></td>
       </tr>`;
     }).join('');
   }

@@ -1,0 +1,12 @@
+[Unit]
+Description=Isolated backup/field WAN network namespace (wan_alt)
+Before=nftables.service network-online.target
+Wants=nftables.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/wan-alt-ctl.sh ensure
+
+[Install]
+WantedBy=multi-user.target

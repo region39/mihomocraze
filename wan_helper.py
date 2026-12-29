@@ -64,6 +64,7 @@ IP_TO_DOH = {
 PHYS_IF = os.environ.get("MC_WAN_PHYS_IFACE", "eth0")
 PPP_IF = os.environ.get("MC_PPP_IFACE", "ppp0")
 PPP_SERVICE = os.environ.get("MC_PPP_SERVICE", "pppoe-rt")
+WAN_ALT_CTL = os.environ.get("MC_WAN_ALT_CTL", "/usr/local/sbin/wan-alt-ctl.sh")
 EXTRA_LOCK = threading.Lock()
 
 FLAG_MAP = {
@@ -1306,6 +1307,30 @@ def handle(req: dict) -> dict:
         if not isinstance(cfg, dict):
             raise ValueError("config должен быть объектом")
         return save_dns_config(cfg)
+    if action == "get_wan_alt_status":
+        r = subprocess.run([WAN_ALT_CTL, "status"], text=True, capture_output=True, timeout=6)
+        if r.returncode != 0:
+            raise ValueError((r.stderr or r.stdout or "wan-alt-ctl status failed").strip())
+        return json.loads(r.stdout)
+    if action == "set_wan_port_mode":
+        mode = str(req.get("mode") or "").strip().lower()
+        if mode not in ("pppoe", "dhcp_field"):
+            raise ValueError("Допустимые режимы: pppoe или dhcp_field")
+        cmd = [WAN_ALT_CTL, "port-dhcp" if mode == "dhcp_field" else "port-pppoe"]
+        with EXTRA_LOCK:
+            r = subprocess.run(cmd, text=True, capture_output=True, timeout=30)
+        if r.returncode != 0:
+            raise ValueError((r.stderr or r.stdout or "wan-alt-ctl failed").strip())
+        return json.loads(r.stdout)
+    if action == "set_wan_alt_route_mode":
+        rm = str(req.get("route_mode") or "").strip().lower()
+        if rm not in ("auto", "primary", "off"):
+            raise ValueError("Допустимые режимы: auto, primary, off")
+        with EXTRA_LOCK:
+            r = subprocess.run([WAN_ALT_CTL, "route-mode", rm], text=True, capture_output=True, timeout=10)
+        if r.returncode != 0:
+            raise ValueError((r.stderr or r.stdout or "wan-alt-ctl route-mode failed").strip())
+        return json.loads(r.stdout)
     raise ValueError(f"Неизвестное действие: {action!r}")
 
 

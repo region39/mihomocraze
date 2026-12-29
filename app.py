@@ -2001,6 +2001,13 @@ def lookup_ip_device_meta() -> dict[str, dict]:
     return meta
 
 
+def _get_wan_alt_safe() -> dict:
+    try:
+        return wan_helper_call({"action": "get_wan_alt_status"}, timeout=2.5)
+    except Exception as e:
+        return {"ok": False, "error": str(e)[:120]}
+
+
 def get_wan_status() -> dict:
     """Read-only WAN/PPPoE (ppp0) and TPROXY routing snapshot — zero secrets."""
     ppp_ip = ""
@@ -2123,6 +2130,15 @@ def get_wan_status() -> dict:
             "defaults": defaults,
             "extra": extra,
         },
+        "shield": {
+            "syncookies": _read_text("/proc/sys/net/ipv4/tcp_syncookies", "0") == "1",
+            "syn_backlog": int(_read_text("/proc/sys/net/ipv4/tcp_max_syn_backlog", "0") or 0),
+            "conntrack_count": int(_read_text("/proc/sys/net/netfilter/nf_conntrack_count", "0") or 0),
+            "conntrack_max": int(_read_text("/proc/sys/net/netfilter/nf_conntrack_max", "0") or 0),
+            "wan_new_conn_limit": "35/s (burst 80)" if "wan_in_rate" in nft_txt else "off",
+            "icmp_wan_limit": "15/s (burst 30)" if "icmp type" in nft_txt and "limit rate" in nft_txt else "off",
+        },
+        "wan_alt": _get_wan_alt_safe(),
     }
 
 
@@ -2307,6 +2323,13 @@ class Handler(BaseHTTPRequestHandler):
 
         if path == "/api/wan":
             self._json(200, get_wan_status())
+            return
+        if path == "/api/wan/alt":
+            try:
+                res = wan_helper_call({"action": "get_wan_alt_status"}, timeout=8.0)
+                self._json(200, res)
+            except ValueError as e:
+                self._json(503, {"ok": False, "error": str(e)})
             return
         if path == "/api/wan/config":
             try:
@@ -3124,6 +3147,29 @@ class Handler(BaseHTTPRequestHandler):
                 closed = close_connections() if body.get("close_conns", False) else 0
                 extra = f" Сброшено соед.: {closed}." if closed else ""
                 self._json(200, {"ok": True, "settings": new_s, "closed": closed, "message": msg + extra})
+                return
+
+            if path == "/api/wan/alt/route":
+                rm = str(body.get("route_mode") or "").strip().lower()
+                res = wan_helper_call({"action": "set_wan_alt_route_mode", "route_mode": rm}, timeout=15.0)
+                labels = {
+                    "auto": "Резервный канал включён (авто-переключение при падении ppp0, metric 300)",
+                    "primary": "Трафик переведён через резервный канал (metric 20)",
+                    "off": "Резервный канал отключён (маршрут снят)",
+                }
+                self._json(200, {"ok": True, "alt": res, "message": labels.get(rm, "OK")})
+                return
+
+            if path == "/api/wan/alt/mode":
+                mode = str(body.get("mode") or "").strip().lower()
+                res = wan_helper_call({"action": "set_wan_port_mode", "mode": mode}, timeout=35.0)
+                wan = get_wan_status()
+                self._json(200, {
+                    "ok": True,
+                    "alt": res,
+                    "runtime": wan.get("ppp") or {},
+                    "message": "Порт переведён в полевой DHCP (wan_alt)" if mode == "dhcp_field" else "Порт возвращён в домашний PPPoE (pppoe-rt)",
+                })
                 return
 
             if path == "/api/wan/save":

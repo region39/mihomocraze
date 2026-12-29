@@ -214,6 +214,14 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
 .wan-pill.sub{border-color:#bfe3d4;background:#f1fbf7;color:#0b5d44}
 .wan-refresh{margin-left:auto;background:none;border:1px solid var(--line);border-radius:7px;padding:3px 8px;font:500 11.5px var(--sans);color:var(--muted);cursor:pointer}
 .wan-refresh:hover{border-color:var(--accent);color:var(--accent)}
+.wan-dot.warn{background:var(--amber);box-shadow:0 0 0 3px var(--amber-soft)}
+.wan-alt-actions{margin-left:auto;display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.wan-alt-btn{background:var(--surface-sub);border:1px solid var(--line);border-radius:7px;padding:3px 9px;font:600 11.5px/1.3 var(--sans);color:var(--ink);cursor:pointer;transition:border-color .12s,color .12s,background .12s}
+.wan-alt-btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.wan-alt-btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.wan-alt-btn.warn{border-color:#e8c589;background:var(--amber-soft);color:var(--amber)}
+.wan-alt-btn.warn:hover:not(:disabled){border-color:var(--amber)}
+.wan-alt-btn:disabled{opacity:.55;cursor:wait}
 .wan-details{border-top:1px solid var(--line-soft);padding-top:7px;font-size:12px;color:var(--muted)}
 .wan-details summary{cursor:pointer;font-weight:600;color:var(--muted);user-select:none}
 .wan-details summary:hover{color:var(--ink)}
@@ -463,6 +471,18 @@ tr.dev-drawer-row>td{padding:0 12px 12px;background:#f4faf7;border-bottom:1px so
       <span class="wan-meta" id="wanIp"></span>
       <span class="wan-muted" id="wanStats"></span>
       <button class="wan-refresh" type="button" id="wanRefreshBtn" title="Обновить WAN и TPROXY">↻</button>
+    </div>
+    <div class="wan-row" id="wanAltRow">
+      <span class="wan-title" title="Дублирующий / резервный WAN-канал в изоляции wan_alt (iPhone/Android по USB, LTE-модем или чужой роутер)">
+        <span class="wan-dot" id="wanAltDot"></span>Резервный канал
+      </span>
+      <span class="badge badge-idle" id="wanAltBadge">проверяю…</span>
+      <span class="wan-meta" id="wanAltMeta"></span>
+      <span class="wan-muted" id="wanAltHint"></span>
+      <span class="wan-alt-actions" id="wanAltActions">
+        <button class="wan-alt-btn hidden" type="button" id="btnWanAltBannerPrimary" title="Пустить весь трафик шлюза и локальной сети через резервный канал (metric 20 вместо ppp0 metric 50)"></button>
+        <button class="wan-alt-btn hidden" type="button" id="btnWanAltBannerToggle" title="Включить или отключить маршрут через резервный канал"></button>
+      </span>
     </div>
     <div class="wan-row" id="tpRow">
       <span class="wan-muted" style="font-weight:600">TPROXY :7893 →</span>
@@ -1055,6 +1075,42 @@ tr.dev-drawer-row>td{padding:0 12px 12px;background:#f4faf7;border-bottom:1px so
       </div>
     </div>
     <div class="wan-form" id="wanForm">
+      <div class="wan-group">
+        <h3 title="Изолированный сетевой контур wan_alt (отдельный Linux netns, транзит 10.254.254.0/30, metric 300). Позволяет безопасно подключать iPhone/Android по USB, LTE-модем или чужой роутер с конфликтующей подсетью 192.168.1.0/24 или 192.168.8.0/24, не трогая основной ppp0 и локальную сеть">
+          Резервный / полевой WAN (изоляция wan_alt)
+          <span class="tip" title="Любой USB-модем (iPhone/Android/LTE) подключается в wan_alt автоматически с приоритетом ниже ppp0 (metric 300). Конфликта с локальной 192.168.1.x и wg0 192.168.8.x не будет даже если чужой роутер тоже на 192.168.1.1">?</span>
+        </h3>
+        <div class="wan-fields">
+          <div class="field">
+            <label for="wanAltActive">Активный аплинк сейчас</label>
+            <input id="wanAltActive" type="text" readonly value="загрузка…">
+          </div>
+          <div class="field">
+            <label for="wanAltPortMode">Режим основного WAN-порта</label>
+            <input id="wanAltPortMode" type="text" readonly value="—">
+          </div>
+          <div class="field" style="grid-column:1 / -1">
+            <label for="wanAltIfaces">Интерфейсы внутри изоляции wan_alt (USB-модемы / полевой DHCP)</label>
+            <input id="wanAltIfaces" type="text" class="mono" readonly value="нет подключённых">
+          </div>
+        </div>
+        <div class="wan-note">
+          <b>iPhone / Android / 2-й USB-адаптер:</b> достаточно воткнуть по USB (на iPhone включить «Режим модема» и нажать «Доверять») — устройство само уйдёт в <code>wan_alt</code> с метрикой <code>300</code> (основной <code>ppp0</code> имеет метрику <code>50</code> и не затрагивается).
+          Переключатель ниже нужен только если нужно воткнуть чужой Ethernet-роутер (DHCP) прямо в основной WAN-порт без PPPoE.
+        </div>
+        <div class="wan-actions" style="margin-top:10px">
+          <span class="wan-muted" style="font-weight:600">Маршрут резерва:</span>
+          <button class="btn btn-sm" id="btnWanAltRouteAuto" type="button" title="Резерв держится на подхвате (metric 300): пока работает ppp0 (metric 50), трафик идёт через провайдера">Авторезерв (metric 300)</button>
+          <button class="btn btn-sm" id="btnWanAltRoutePrimary" type="button" title="Сделать резервный канал основным маршрутом (metric 20), перекрыв ppp0">Пустить через резерв (metric 20)</button>
+          <button class="btn btn-sm" id="btnWanAltRouteOff" type="button" title="Убрать маршрут через резервный канал с хоста (устройство остаётся подключено в wan_alt)">Отключить резерв</button>
+        </div>
+        <div class="wan-actions" style="margin-top:8px">
+          <span class="wan-muted" style="font-weight:600">Основной порт:</span>
+          <button class="btn btn-sm" id="btnWanAltDhcp" type="button">Перевести WAN-порт в полевой DHCP</button>
+          <button class="btn btn-sm btn-primary" id="btnWanAltPppoe" type="button">Вернуть домашний PPPoE</button>
+        </div>
+      </div>
+
       <div class="wan-group">
         <h3 title="IPv6 на ppp0 сейчас не используется: в /etc/ppp/peers/rt нет IPv6-опций, на ppp0 нет IPv6-адресов">
           Параметры IPv6
@@ -3494,6 +3550,7 @@ async function loadWan() {
             + _escWan(s.label) + (s.scope && s.label !== s.scope ? ' · ' + _escWan(s.scope) : '') + '</span>').join('')
         : '<span class="wan-muted">нет активных сегментов</span>';
     }
+    if (d.wan_alt) renderWanAltBanner(d.wan_alt);
     const rBox = document.getElementById('wanRoutes');
     if (rBox) {
       const lines = [];
@@ -3585,6 +3642,7 @@ async function loadWanConfig() {
     wanRuntimeState = j.runtime || {};
     applyWanForm(wanCfgState);
     applyWanReadonly(wanCfgState);
+    await loadWanAlt();
     const rt = wanRuntimeState;
     if (badge) {
       badge.className = 'badge ' + (rt.up ? 'badge-ok' : 'badge-bad');
@@ -3649,6 +3707,168 @@ async function saveWanConfig() {
     btn.disabled = false;
   }
 }
+let wanAltState = null;
+function renderWanAltBanner(a) {
+  if (!a || typeof a !== 'object') return;
+  wanAltState = a;
+  const ifaces = a.ifaces || [];
+  const upIfaces = ifaces.filter(x => x.ip);
+  const hasDev = ifaces.length > 0;
+  const rm = a.route_mode || 'auto';
+  const dot = document.getElementById('wanAltDot');
+  const badge = document.getElementById('wanAltBadge');
+  const meta = document.getElementById('wanAltMeta');
+  const hint = document.getElementById('wanAltHint');
+  const bToggle = document.getElementById('btnWanAltBannerToggle');
+  const bPrim = document.getElementById('btnWanAltBannerPrimary');
+  if (!hasDev) {
+    if (dot) dot.className = 'wan-dot';
+    if (badge) { badge.className = 'badge badge-idle'; badge.textContent = 'не подключён'; }
+    if (meta) meta.textContent = '';
+    if (hint) hint.textContent = 'USB-модем (iPhone/Android) или 2-й адаптер определится автоматически';
+    if (bToggle) bToggle.classList.add('hidden');
+    if (bPrim) bPrim.classList.add('hidden');
+    return;
+  }
+  const primaryDev = upIfaces[0] || ifaces[0];
+  const devLabel = primaryDev.label || primaryDev.iface;
+  if (meta) meta.textContent = devLabel + ' · ' + (primaryDev.ip || primaryDev.state || 'без IP');
+  if (rm === 'off') {
+    if (dot) dot.className = 'wan-dot warn';
+    if (badge) { badge.className = 'badge badge-standby'; badge.textContent = 'подключён · выкл'; }
+    if (hint) hint.textContent = (primaryDev.gateway ? 'шлюз ' + primaryDev.gateway + ' · ' : '') + 'маршрут снят';
+  } else if (a.active_uplink === 'wan_alt' || rm === 'primary') {
+    if (dot) dot.className = 'wan-dot up';
+    if (badge) { badge.className = 'badge badge-dirty'; badge.textContent = 'АКТИВЕН ОСНОВНЫМ'; }
+    if (hint) hint.textContent = (primaryDev.gateway ? 'шлюз ' + primaryDev.gateway + ' · ' : '') + 'весь трафик идёт через резерв (metric ' + (a.alt_metric ?? 20) + ')';
+  } else if (upIfaces.length && a.alt_default) {
+    if (dot) dot.className = 'wan-dot up';
+    if (badge) { badge.className = 'badge badge-ok'; badge.textContent = 'подключён · авторезерв'; }
+    if (hint) hint.textContent = (primaryDev.gateway ? 'шлюз ' + primaryDev.gateway + ' · ' : '') + 'на подхвате (metric ' + (a.alt_metric ?? 300) + ', сейчас работает ppp0)';
+  } else {
+    if (dot) dot.className = 'wan-dot warn';
+    if (badge) { badge.className = 'badge badge-standby'; badge.textContent = 'ожидает IP/маршрут'; }
+    if (hint) hint.textContent = 'интерфейс ' + primaryDev.iface + ' (' + (primaryDev.state || '?') + ')';
+  }
+  if (bToggle) {
+    bToggle.className = 'wan-alt-btn' + (rm === 'off' ? ' active' : '');
+    bToggle.disabled = false;
+    bToggle.textContent = rm === 'off' ? 'Включить резерв' : 'Отключить резерв';
+    bToggle.dataset.mode = rm === 'off' ? 'auto' : 'off';
+  }
+  if (bPrim) {
+    if (upIfaces.length) {
+      bPrim.className = 'wan-alt-btn' + (rm === 'primary' ? ' warn' : '');
+      bPrim.disabled = false;
+      bPrim.textContent = rm === 'primary' ? 'Вернуть на ppp0' : 'Пустить через резерв';
+      bPrim.dataset.mode = rm === 'primary' ? 'auto' : 'primary';
+    } else {
+      bPrim.classList.add('hidden');
+    }
+  }
+}
+function applyWanAlt(a) {
+  if (!a || typeof a !== 'object') return;
+  renderWanAltBanner(a);
+  const rm = a.route_mode || 'auto';
+  const am = a.alt_metric != null ? a.alt_metric : (rm === 'primary' ? 20 : 300);
+  const upMap = {
+    ppp0: 'ppp0 (домашний PPPoE · metric 50)',
+    wan_alt: `wan_alt (резерв / полевой · metric ${am})`,
+    none: 'нет активного шлюза'
+  };
+  wanSetVal('wanAltActive', upMap[a.active_uplink] || a.active_uplink || '—');
+  const isField = a.port_mode === 'dhcp_field';
+  wanSetVal('wanAltPortMode', isField ? 'Полевой DHCP (основной WAN-порт внутри wan_alt)' : 'Домашний PPPoE (pppoe-rt)');
+  const list = (a.ifaces || []).map(x => `${x.label ? x.label + ' [' + x.iface + ']' : x.iface} (${x.state}) ${x.ip || 'нет IP'}${x.gateway ? ' via ' + x.gateway : ''}`);
+  wanSetVal('wanAltIfaces', list.length ? list.join(' · ') : 'нет подключённых резервных USB/DHCP интерфейсов');
+  const bDhcp = document.getElementById('btnWanAltDhcp');
+  const bPpp = document.getElementById('btnWanAltPppoe');
+  if (bDhcp) bDhcp.disabled = isField;
+  if (bPpp) bPpp.disabled = !isField;
+  const rButtons = [
+    ['btnWanAltRouteAuto', 'auto'],
+    ['btnWanAltRoutePrimary', 'primary'],
+    ['btnWanAltRouteOff', 'off']
+  ];
+  rButtons.forEach(([id, m]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const isCur = rm === m;
+    el.classList.toggle('btn-primary', isCur);
+    el.disabled = isCur;
+  });
+}
+async function setWanAltRouteMode(routeMode) {
+  const btns = ['btnWanAltBannerToggle', 'btnWanAltBannerPrimary', 'btnWanAltRouteAuto', 'btnWanAltRoutePrimary', 'btnWanAltRouteOff']
+    .map(id => document.getElementById(id)).filter(Boolean);
+  btns.forEach(b => { b.disabled = true; });
+  try {
+    const r = await fetch('/api/wan/alt/route', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ route_mode: routeMode }),
+    });
+    const j = await r.json().catch(() => ({ ok: false, error: 'HTTP ' + r.status }));
+    if (!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    wanToast(j.message || 'Режим резерва обновлён', 'ok');
+    if (j.alt) applyWanAlt(j.alt);
+    if (typeof loadWan === 'function') await loadWan();
+  } catch (e) {
+    wanToast('Ошибка переключения резерва: ' + e.message, 'err');
+    await loadWanAlt();
+    if (typeof loadWan === 'function') await loadWan();
+  }
+}
+document.getElementById('btnWanAltBannerToggle')?.addEventListener('click', (e) => {
+  const m = e.currentTarget.dataset.mode || 'off';
+  setWanAltRouteMode(m);
+});
+document.getElementById('btnWanAltBannerPrimary')?.addEventListener('click', (e) => {
+  const m = e.currentTarget.dataset.mode || 'primary';
+  setWanAltRouteMode(m);
+});
+document.getElementById('btnWanAltRouteAuto')?.addEventListener('click', () => setWanAltRouteMode('auto'));
+document.getElementById('btnWanAltRoutePrimary')?.addEventListener('click', () => setWanAltRouteMode('primary'));
+document.getElementById('btnWanAltRouteOff')?.addEventListener('click', () => setWanAltRouteMode('off'));
+async function loadWanAlt() {
+  try {
+    const r = await fetch('/api/wan/alt', { cache: 'no-store', credentials: 'same-origin' });
+    const j = await r.json();
+    if (r.ok && j.ok) applyWanAlt(j);
+  } catch (_) {}
+}
+async function setWanPortMode(mode) {
+  const msg = mode === 'dhcp_field'
+    ? 'Остановить домашний pppoe-rt и перевести основной WAN-порт в изолированный DHCP (wan_alt)?'
+    : 'Вернуть основной WAN-порт обратно в домашний PPPoE (pppoe-rt)?';
+  if (!confirm(msg)) return;
+  const b1 = document.getElementById('btnWanAltDhcp');
+  const b2 = document.getElementById('btnWanAltPppoe');
+  if (b1) b1.disabled = true;
+  if (b2) b2.disabled = true;
+  try {
+    const r = await fetch('/api/wan/alt/mode', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode }),
+    });
+    const j = await r.json().catch(() => ({ ok: false, error: 'HTTP ' + r.status }));
+    if (!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    wanToast(j.message || 'Режим переключён', 'ok');
+    if (j.alt) applyWanAlt(j.alt);
+    await loadWanConfig();
+    if (typeof loadWan === 'function') await loadWan();
+  } catch (e) {
+    wanToast('Ошибка переключения: ' + e.message, 'err');
+    await loadWanAlt();
+  }
+}
+document.getElementById('btnWanAltDhcp')?.addEventListener('click', () => setWanPortMode('dhcp_field'));
+document.getElementById('btnWanAltPppoe')?.addEventListener('click', () => setWanPortMode('pppoe'));
+
 async function exportWanConfig() {
   try {
     const r = await fetch('/api/wan/export', { cache: 'no-store', credentials: 'same-origin' });

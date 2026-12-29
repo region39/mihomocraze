@@ -10,7 +10,7 @@ Restart=always
 RestartSec=2
 NoNewPrivileges=true
 ProtectSystem=strict
-ReadWritePaths=/etc/ppp /etc/dnsmasq.d /etc/dnscrypt-proxy /var/lib/mihomo
+ReadWritePaths=/etc/ppp /etc/dnsmasq.d /etc/dnscrypt-proxy /var/lib/mihomo /run
 PrivateTmp=true
 ProtectHome=true
 

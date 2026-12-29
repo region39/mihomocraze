@@ -1,0 +1,8 @@
+[Unit]
+Description=Attach USB backup/field WAN interface %I into wan_alt netns
+After=wan-alt.service
+Wants=wan-alt.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/wan-alt-ctl.sh attach-usb %I

@@ -1,0 +1,4 @@
+# Auto-route USB phones (iPhone ipheth, Android RNDIS) and USB LTE/Ethernet dongles
+# into isolated netns wan_alt. Replace eth0 / aa:bb:cc:dd:ee:02 with your primary USB WAN interface/MAC if any.
+ACTION=="add|move|bind", SUBSYSTEM=="net", ENV{ID_BUS}=="usb", KERNEL!="lo|eth*|enp*|veth*|wg*|docker*|br-*|ppp*", ATTR{address}!="aa:bb:cc:dd:ee:02", TAG+="systemd", ENV{SYSTEMD_WANTS}="wan-alt-usb@%k.service"
+ACTION=="remove", SUBSYSTEM=="net", ENV{ID_BUS}=="usb", KERNEL!="lo|enp*|veth*|wg*|docker*|br-*|ppp*", RUN+="/usr/local/sbin/wan-alt-ctl.sh detach-usb %k"

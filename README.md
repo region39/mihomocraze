@@ -1,6 +1,7 @@
 # MihomoCraze
 
 [![GitHub](https://img.shields.io/badge/GitHub-region39%2Fmihomocraze-181717?logo=github)](https://github.com/region39/mihomocraze)
+[![Release](https://img.shields.io/badge/Release-v1.0.0-2563eb)](https://github.com/region39/mihomocraze/releases/tag/v1.0.0)
 [![Core](https://img.shields.io/badge/Core-MetaCubeX%2Fmihomo-0e6f86)](https://github.com/MetaCubeX/mihomo)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0ca678.svg)](LICENSE)
 
@@ -34,10 +35,11 @@
 - Кэш пингов, который не теряется при переводе туннеля в резерв.
 
 ### 2. Группы, приоритеты и финальное правило `MATCH`
+- Закреплённое боковое меню с мобильной адаптацией (выдвижная шторка) и настраиваемый URL health-check для `url-test` / `fallback`.
 - Drag-and-drop порядок групп и списков правил (`#1 → #N`).
 - Режимы: балансировка (`load-balance`), авто-резерв (`fallback`), минимальный пинг (`url-test`), строгий режим **«Без отката»** (`REJECT`).
 - Переключатель **«РФ напрямую»** (`.ru / .su / .рф + GEOIP,RU → DIRECT`) и выбор финальной цели `MATCH / *` (`DIRECT`, `REJECT` или любая группа) в один клик.
-- Встроенный редактор списков правил и закреплённая панель сохранения (`is-dirty` индикатор + защита `beforeunload`).
+- Встроенный редактор списков правил (раздельные поля для доменов и IP/подсетей) и закреплённая панель сохранения (`is-dirty` индикатор + защита `beforeunload`).
 
 ### 3. Клиенты, живой трафик и политики
 - Показывает все устройства, идущие через HTTP/SOCKS-прокси (`:7890`) и прозрачный `TPROXY` (`:7893`).
@@ -45,13 +47,15 @@
 - **Личная политика `SRC-IP-CIDR`** по IP или подсети (`/24`, `/32`) поверх общих правил (локальные сети RFC1918 всегда идут напрямую).
 - Под каждым клиентом сразу видны его **MAC-адрес** и индикатор закрепления 📌.
 
-### 4. Устройства и фиксация `MAC → IP` (NetCraze-стиль)
-- Объединяет `dnsmasq.leases`, таблицу соседей `ip neigh` (с автоматическим отсеиванием старых `STALE` ARP-теней), `dhcp-reservations.json` и дружественные имена `device-names.json`.
-- **Попап «Политика»** прямо поверх таблицы — можно настроить маршрут устройства и не потерять фокус списка.
+### 4. Устройства, детектор вендоров и фиксация `MAC → IP` (NetCraze-стиль)
+- Объединяет `dnsmasq.leases`, таблицу соседей `ip neigh` (с автоматическим отсеиванием старых `STALE` ARP-теней), `dhcp-reservations.json`, дружественные имена `device-names.json` и выдвижную карточку настройки прямо внутри таблицы.
+- **Автоопределение устройств (`dnsmasq-fingerprint.py` + OUI + Mihomo):** распознаёт вендора по IEEE OUI и DHCP Option 55 (`Apple/iOS`, `Windows`, `Android`, `Linux`), помечает рандомизированные/частные MAC, а также определяет тип подключения (`LAN` / `Wi-Fi` / `WG`) через опциональный SNMP-опрос коммутатора (`MC_SWITCH_SNMP_HOST`).
+- **Индивидуальный DNS и политика на устройство:** в карточке каждого клиента задаются имя, фиксация `MAC → IP`, личная политика маршрута (`SRC-IP-CIDR`) и персональный DNS-сервер (прописывается в `dnsmasq` через `dhcp-option=tag:...`).
 - Защита адреса шлюза (`MC_GATEWAY_IP` / `MC_PROTECTED_MAC`) от случайного открепления или переназначения.
 
-### 5. `WAN / PPPoE` и `DNS`: телеметрия, редактор подключения и резолвера
-- Read-only телеметрия `/api/wan` (обновляется каждые 10 с, 0 секретов): состояние `ppp0`, внешний IP, `MTU`, счётчики трафика, скорость физического линка, активные сегменты `inet mihomo_tproxy`, проверка `fwmark 0x200 lookup 200` и ключевые маршруты.
+### 5. `WAN / PPPoE`, резервный `wan_alt` и `DNS`
+- **Верхний баннер статуса (виден на всех вкладках):** состояние `ppp0` (`MTU`, IP, трафик, скорость линка), активные сегменты `TPROXY :7893`, L3/L4-сводка щита (`shield`: `syncookies`, `nf_conntrack`, лимиты `nftables`) и живой статус **резервного канала `wan_alt`** с быстрым переключателем (`Авторезерв` / `Пустить через резерв` / `Отключить резерв`).
+- **Изолированный резервный / полевой WAN (`wan_alt`):** отдельный Linux `netns` с транзитом `veth-wan-host` (`10.254.254.0/30`) и собственным `nftables` `drop + NAT`. Поддерживает автоматическое подключение USB-модемов (`iPhone ipheth`, `Android RNDIS`, USB-Ethernet через `udev` + `wan-alt-usb@.service`) и перевод основного порта в полевой DHCP (`POST /api/wan/alt/mode`, `/api/wan/alt/route`) без конфликта с домашней подсетью `192.168.1.0/24` или `wg0` (`192.168.8.0/24`).
 - **Редактор PPPoE** (вкладка «Подключение WAN»): логин/пароль, `MTU/MRU`, сервис/концентратор, `defaultroute`/`persist`/`noccp`/LCP echo/`holdoff`/`maxfail`, импорт и экспорт JSON; правит `/etc/ppp/peers/rt` и `/etc/ppp/chap-secrets`, перезапускает `pppoe-rt`, ждёт поднятия `ppp0` и откатывается из бэкапа при ошибке. API: `/api/wan/config`, `/api/wan/export` (JSON содержит пароль PPPoE), `POST /api/wan/save`.
 - **DNS** (вкладка «DNS»): список IPv4 DNS в стиле Keenetic (добавление/удаление IP); известные адреса автоматически становятся DoH-провайдерами `dnscrypt-proxy` (`1.1.1.1`/`1.0.0.1` → Cloudflare, `9.9.9.9`/`149.112.112.112` → Quad9, `8.8.8.8`/`8.8.4.4` → Google), остальные IPv4 уходят как обычный DNS через `dnsmasq`. Настраиваются кэш и правила доменов `dnsmasq` (`/etc/dnsmasq.d/hub19.conf`), технические параметры `dnscrypt-proxy` (`/etc/dnscrypt-proxy/dnscrypt-proxy.toml`), импорт/экспорт JSON. Сохранение проверяет `dnsmasq --test`, `dnscrypt-proxy -check`, резолв `example.com` и откатывается при ошибке. API: `/api/dns/config`, `/api/dns/export`, `POST /api/dns/save`.
 
@@ -80,7 +84,7 @@
 ```
 
 - **Нет `sudo`, нет `CAP_NET_ADMIN` у веб-панели.**
-- Правка PPPoE/DNS вынесена в отдельный root-хелпер `wan_helper.py` с жёстким `ReadWritePaths` (`/etc/ppp`, `/etc/dnsmasq.d`, `/etc/dnscrypt-proxy`, `/var/lib/mihomo`); панель общается с ним только через локальный Unix-сокет.
+- Правка PPPoE/DNS и управление `wan_alt` вынесены в отдельный root-хелпер `wan_helper.py` с жёстким `ReadWritePaths` (`/etc/ppp`, `/etc/dnsmasq.d`, `/etc/dnscrypt-proxy`, `/var/lib/mihomo`, `/run`); панель общается с ним только через локальный Unix-сокет.
 - Секреты (`private_key`, `pre_shared_key`, `api.secret`) **не отдаются** через API.
 - Пароль PPPoE не возвращается в `/api/wan/config` (только признак `password_set`) и попадает только в JSON по явному экспорту.
 - Перед записью PPPoE/DNS-конфигов создаются бэкапы в `/var/lib/mihomo/*-backups/`; при ошибке валидации или неподнятии `ppp0` конфиги автоматически откатываются.
@@ -96,10 +100,15 @@ mihomocraze/
 ├── index.html                          # Весь интерфейс (single-file HTML/CSS/JS)
 ├── wan_helper.py                       # Root-хелпер правки PPPoE/DNS через Unix-сокет (валидация, бэкапы, откат)
 ├── scripts/
-│   └── sync-lan-dhcp.py                # Безопасный генератор lan-dhcp.conf для systemd.path
+│   ├── sync-lan-dhcp.py                # Безопасный генератор lan-dhcp.conf для systemd.path
+│   ├── dnsmasq-fingerprint.py          # Запись DHCP Option 55 / hostname для детектора устройств
+│   ├── wan-alt-ctl.sh                  # Управление изолированным netns wan_alt (резерв/полевой WAN)
+│   └── wan-alt-hook.sh                 # Hook dhcpcd внутри wan_alt для синхронизации маршрута
 ├── systemd/
 │   ├── mihomo-panel.service            # Юнит панели (User=mihomo, strict sandbox)
-│   ├── mihomo-wan-helper.service       # Root-хелпер WAN/DNS (mihomo-wan-helper.service)
+│   ├── mihomo-wan-helper.service       # Root-хелпер WAN/DNS/wan_alt (mihomo-wan-helper.service)
+│   ├── wan-alt.service                 # Создание и изоляция netns wan_alt при старте
+│   ├── wan-alt-usb@.service            # Авто-подключение USB-модемов в wan_alt
 │   ├── dhcp-reservations-sync.path     # Следит за dhcp-reservations.json
 │   ├── dhcp-reservations-sync.service  # Запускает sync-lan-dhcp.py
 │   ├── mihomo-tproxy-route.service     # ip rule fwmark 0x200 / table 200
@@ -109,6 +118,8 @@ mihomocraze/
 ├── examples/
 │   ├── .env.example                    # Переменные окружения (без реальных MAC/IP)
 │   ├── nftables-tproxy.example.conf    # Шаблон таблицы inet mihomo_tproxy + hairpin
+│   ├── 90-wan-alt-usb.rules            # Пример udev-правила для автоподключения USB-модемов
+│   ├── dhcpcd-wan-alt.conf             # Конфиг dhcpcd для изолированного netns wan_alt
 │   ├── device-names.example.json       # Пример карты MAC → имя
 │   └── dhcp-reservations.example.json  # Пример файла закреплений
 └── assets/
@@ -123,14 +134,17 @@ mihomocraze/
    ```bash
    sudo mkdir -p /opt/mihomo-panel /etc/mihomo/panel
    sudo cp app.py index.html wan_helper.py /opt/mihomo-panel/
-   sudo cp scripts/sync-lan-dhcp.py /usr/local/sbin/sync-lan-dhcp.py
-   sudo chmod 700 /usr/local/sbin/sync-lan-dhcp.py
+   sudo cp scripts/sync-lan-dhcp.py scripts/dnsmasq-fingerprint.py /usr/local/sbin/
+   sudo cp scripts/wan-alt-ctl.sh scripts/wan-alt-hook.sh /usr/local/sbin/
+   sudo chmod 700 /usr/local/sbin/sync-lan-dhcp.py /usr/local/sbin/dnsmasq-fingerprint.py \
+                  /usr/local/sbin/wan-alt-ctl.sh /usr/local/sbin/wan-alt-hook.sh
+   sudo cp examples/dhcpcd-wan-alt.conf /etc/dhcpcd-wan-alt.conf
    sudo chown -R mihomo:mihomo /etc/mihomo/panel
    ```
 2. Установите systemd-юниты (при необходимости задайте `MC_GATEWAY_IP`, `MC_PROTECTED_MAC`, `MC_WAN_PHYS_IFACE` и пути WAN/DNS из `examples/.env.example` через `EnvironmentFile=`):
    ```bash
    sudo cp systemd/mihomo-panel.service systemd/mihomo-tproxy-route.service \
-           systemd/mihomo-wan-helper.service \
+           systemd/mihomo-wan-helper.service systemd/wan-alt.service systemd/wan-alt-usb@.service \
            systemd/dhcp-reservations-sync.path systemd/dhcp-reservations-sync.service \
            /etc/systemd/system/
    sudo mkdir -p /var/lib/mihomo
@@ -138,7 +152,7 @@ mihomocraze/
    sudo mkdir -p /etc/systemd/system/mihomo.service.d
    sudo cp systemd/mihomo.service.d/*.conf /etc/systemd/system/mihomo.service.d/
    sudo systemctl daemon-reload
-   sudo systemctl enable --now mihomo-tproxy-route.service mihomo.service \
+   sudo systemctl enable --now mihomo-tproxy-route.service wan-alt.service mihomo.service \
                               mihomo-panel.service dhcp-reservations-sync.path \
                               mihomo-wan-helper.service
    ```

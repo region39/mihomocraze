@@ -31,8 +31,20 @@ PINGS_FILE = PANEL_DIR / "pings.json"
 CLIENTS_FILE = PANEL_DIR / "clients.json"
 DHCP_RES_FILE = PANEL_DIR / "dhcp-reservations.json"
 DEVICE_NAMES_FILE = PANEL_DIR / "device-names.json"
+DEVICE_HINTS_FILE = PANEL_DIR / "device-hints.json"
 DHCP_STATUS_FILE = PANEL_DIR / "dhcp-sync-status.json"
+DHCP_FP_FILE = Path("/var/lib/mihomo/dhcp-fingerprints.json")
+OUI_HWDB_FILE = Path("/usr/lib/udev/hwdb.d/20-OUI.hwdb")
 DNSMASQ_LEASES_FILE = Path("/var/lib/misc/dnsmasq.leases")
+SWITCH_SNMP_HOST = os.environ.get("MC_SWITCH_SNMP_HOST", "").strip()
+SWITCH_SNMP_COMM = os.environ.get("MC_SWITCH_SNMP_COMM", "public").strip()
+MIROUTER_MAC = os.environ.get("MC_AP_MAC", "").strip().lower()
+AP_PORT_NAME = os.environ.get("MC_AP_PORT", "").strip()
+SNMP_CACHE: dict = {"ts": 0.0, "fdb": {}, "ifnames": {}, "bp": {}, "if_ts": 0.0}
+SNMP_LOCK = threading.Lock()
+OUI_CACHE: dict[str, str] | None = None
+OUI_LOCK = threading.Lock()
+HINTS_LOCK = threading.Lock()
 MAC_RE = re.compile(r"^[0-9a-f]{2}(:[0-9a-f]{2}){5}$")
 LAN_NET_1 = ipaddress.IPv4Network("192.168.1.0/24")
 PROTECTED_MAC = os.environ.get("MC_PROTECTED_MAC", "").strip().lower()
@@ -51,11 +63,13 @@ LISTEN_HOST = "0.0.0.0"
 LISTEN_PORT = 9091
 COOKIE_NAME = "mihomocraze_token"
 
-# LAN-only passwordless access (matches nftables `ip saddr 192.168.1.0/24 tcp dport { 7890, 9090, 9091 } accept`)
+# Local-networks passwordless access (all RFC1918 + loopback; matches nftables local input rule)
 LAN_NO_AUTH = True
 LAN_NO_AUTH_NETS = (
     ipaddress.ip_network("127.0.0.0/8"),
-    ipaddress.ip_network("192.168.1.0/24"),
+    ipaddress.ip_network("10.0.0.0/8"),
+    ipaddress.ip_network("172.16.0.0/12"),
+    ipaddress.ip_network("192.168.0.0/16"),
 )
 ALLOWED_ORIGINS = {
     "http://192.168.1.107:9090",
@@ -354,7 +368,7 @@ def seed_tunnels_from_yaml() -> list[dict]:
                     t[k] = int(val)
         t["enabled"] = name not in STANDBY_SEED
         if name in STANDBY_SEED:
-            t["note"] = "В резерве — включай при отсутствии дубликатов ключей"
+            t["note"] = "Активен на Кинетике — включай при переезде"
         tunnels.append(t)
     return tunnels
 
@@ -414,17 +428,37 @@ SETTINGS_PATH = PANEL_DIR / "settings.json"
 GEOIP_PATH = Path("/etc/mihomo/geoip.metadb")
 
 
+DEFAULT_PING_URL = "https://www.gstatic.com/generate_204"
+
+
+def normalize_ping_url(raw: str) -> str:
+    val = str(raw or "").strip()
+    if not val:
+        return DEFAULT_PING_URL
+    if len(val) > 240 or any(c.isspace() for c in val):
+        raise ValueError("Некорректный URL проверки (пробелы и длина >240 запрещены)")
+    parts = urllib.parse.urlsplit(val)
+    if parts.scheme not in ("http", "https") or not parts.netloc:
+        raise ValueError("URL проверки должен начинаться с http:// или https://")
+    return val
+
+
 def load_settings() -> dict:
-    default = {"ru_direct": False, "match_target": "DIRECT"}
+    default = {"ru_direct": False, "match_target": "DIRECT", "ping_url": DEFAULT_PING_URL}
     if not SETTINGS_PATH.is_file():
         return default
     try:
         data = json.loads(SETTINGS_PATH.read_text(encoding="utf-8"))
         if not isinstance(data, dict):
             return default
+        try:
+            purl = normalize_ping_url(str(data.get("ping_url") or ""))
+        except ValueError:
+            purl = DEFAULT_PING_URL
         return {
             "ru_direct": bool(data.get("ru_direct", False)),
             "match_target": str(data.get("match_target") or "DIRECT").strip() or "DIRECT",
+            "ping_url": purl,
         }
     except Exception:
         return default
@@ -435,6 +469,7 @@ def save_settings(s: dict) -> None:
     clean = {
         "ru_direct": bool(s.get("ru_direct", False)),
         "match_target": str(s.get("match_target") or "DIRECT").strip() or "DIRECT",
+        "ping_url": normalize_ping_url(str(s.get("ping_url") or "")),
     }
     tmp = SETTINGS_PATH.with_suffix(".tmp")
     tmp.write_text(json.dumps(clean, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -709,8 +744,8 @@ def render_config(tunnels: list[dict], groups: list[dict], clients: list[dict] |
     active_set = set(active_names)
     group_names = {g["name"] for g in groups}
 
-    px_lines = ["proxies:"] if active_tunnels else ["proxies: []"]
-    for t in active_tunnels:
+    px_lines = ["proxies:"] if tunnels else ["proxies: []"]
+    for t in tunnels:
         px_lines.extend([
             f"  - name: {yq(t['name'])}",
             '    type: "wireguard"',
@@ -721,8 +756,7 @@ def render_config(tunnels: list[dict], groups: list[dict], clients: list[dict] |
             f"    private-key: {yq(t['private_key'])}",
             f"    mtu: {int(t.get('mtu', 1324))}",
             "    udp: true",
-            "    remote-dns-resolve: true",
-            '    dns: ["1.1.1.1", "8.8.8.8"]',
+            "    remote-dns-resolve: false",
         ])
         if t.get("pre_shared_key"):
             px_lines.append(f"    pre-shared-key: {yq(t['pre_shared_key'])}")
@@ -763,6 +797,12 @@ def render_config(tunnels: list[dict], groups: list[dict], clients: list[dict] |
         elif pol == "tunnel" and target in active_set:
             rule_lines.append(f"  - SRC-IP-CIDR,{cidr},{target}")
 
+    _cfg_settings = settings if settings is not None else load_settings()
+    try:
+        _ping_url = normalize_ping_url(str(_cfg_settings.get("ping_url") or ""))
+    except ValueError:
+        _ping_url = DEFAULT_PING_URL
+
     for g in groups:
         gname = g["name"]
         mode = g.get("mode", "fallback")
@@ -794,7 +834,7 @@ def render_config(tunnels: list[dict], groups: list[dict], clients: list[dict] |
                 pg_lines.extend([
                     f"  - name: {yq(gname)}",
                     "    type: fallback",
-                    "    url: https://www.gstatic.com/generate_204",
+                    f"    url: {yq(_ping_url)}",
                     "    interval: 45",
                     f"    proxies: {yq(pool)}",
                 ])
@@ -802,7 +842,7 @@ def render_config(tunnels: list[dict], groups: list[dict], clients: list[dict] |
                 pg_lines.extend([
                     f"  - name: {yq(gname)}",
                     "    type: url-test",
-                    "    url: https://www.gstatic.com/generate_204",
+                    f"    url: {yq(_ping_url)}",
                     "    interval: 60",
                     "    tolerance: 50",
                     f"    proxies: {yq(pool)}",
@@ -812,7 +852,7 @@ def render_config(tunnels: list[dict], groups: list[dict], clients: list[dict] |
                     f"  - name: {yq(gname)}",
                     "    type: load-balance",
                     "    strategy: sticky-sessions",
-                    "    url: https://www.gstatic.com/generate_204",
+                    f"    url: {yq(_ping_url)}",
                     "    interval: 60",
                     f"    proxies: {yq(pool)}",
                 ])
@@ -830,7 +870,6 @@ def render_config(tunnels: list[dict], groups: list[dict], clients: list[dict] |
             if (RULES_DIR / f"{rname}.yaml").is_file():
                 rule_lines.append(f"  - RULE-SET,{rname},{gname}")
 
-    _cfg_settings = settings if settings is not None else load_settings()
     _gnames_set = {g["name"] for g in groups}
     if _cfg_settings.get("ru_direct"):
         rule_lines.append("  - DOMAIN-SUFFIX,ru,DIRECT")
@@ -862,7 +901,6 @@ bind-address: "*"
 lan-allowed-ips:
   - 127.0.0.1/32
   - 192.168.1.0/24
-  - 192.168.7.0/24
   - 192.168.8.0/24
 
 mode: rule
@@ -978,7 +1016,7 @@ def apply_config(
         t_data = tunnels if tunnels is not None else load_tunnels()
         g_data = groups if groups is not None else load_groups()
         c_data = clients if clients is not None else load_clients()
-        cfg = render_config(t_data, g_data, c_data)
+        cfg = render_config(t_data, g_data, c_data, settings=settings)
         CONFIG_NEW.write_text(cfg, encoding="utf-8")
         os.chmod(CONFIG_NEW, 0o600)
 
@@ -1001,7 +1039,7 @@ def apply_config(
         os.chmod(CONFIG_FILE, 0o600)
 
         try:
-            (BASE / "cache.db").unlink()
+            (BASE / 'cache.db').unlink()
         except OSError:
             pass
 
@@ -1181,6 +1219,28 @@ def load_dhcp_reservations() -> list[dict]:
         return []
 
 
+def normalize_dns_list(raw: str) -> str:
+    text = str(raw or "").strip()
+    if not text:
+        return ""
+    ips = []
+    for part in re.split(r"[\s,;]+", text):
+        if not part:
+            continue
+        try:
+            ip = ipaddress.IPv4Address(part)
+        except ValueError:
+            raise ValueError(f"Некорректный IPv4 DNS: {part!r}")
+        if ip.is_unspecified or ip.is_multicast or str(ip) == "255.255.255.255":
+            raise ValueError(f"Недопустимый адрес DNS: {part}")
+        s = str(ip)
+        if s not in ips:
+            ips.append(s)
+    if len(ips) > 3:
+        raise ValueError("Можно указать не более 3 DNS-серверов")
+    return ",".join(ips)
+
+
 def save_dhcp_reservations(rows: list[dict]) -> None:
     PANEL_DIR.mkdir(parents=True, exist_ok=True)
     atomic_write_json(DHCP_RES_FILE, rows, 0o644)
@@ -1276,7 +1336,438 @@ def segment_for_ip(ip_s: str) -> str:
     return "другое"
 
 
-def build_devices_snapshot() -> dict:
+def is_private_mac(mac: str) -> bool:
+    if not MAC_RE.match((mac or "").lower()):
+        return False
+    try:
+        return (int(mac[:2], 16) & 0x02) != 0
+    except Exception:
+        return False
+
+
+def load_oui_db() -> dict[str, str]:
+    global OUI_CACHE
+    with OUI_LOCK:
+        if OUI_CACHE is not None:
+            return OUI_CACHE
+        db: dict[str, str] = {}
+        if OUI_HWDB_FILE.is_file():
+            try:
+                cur = None
+                with OUI_HWDB_FILE.open("r", encoding="utf-8", errors="replace") as f:
+                    for line in f:
+                        if line.startswith("OUI:"):
+                            cur = line[4:].split("*", 1)[0].strip().upper()
+                        elif cur and "ID_OUI_FROM_DATABASE=" in line:
+                            db[cur] = line.split("=", 1)[1].strip()
+                            cur = None
+            except Exception:
+                db = {}
+        OUI_CACHE = db
+        return OUI_CACHE
+
+
+_VENDOR_SHORT_MAP = (
+    ("apple", "Apple"),
+    ("xiaomi", "Xiaomi"),
+    ("asustek", "ASUS"),
+    ("asrock", "ASRock"),
+    ("tuya", "Tuya"),
+    ("bouffalo", "Bouffalo Lab"),
+    ("espressif", "Espressif"),
+    ("lg electronics", "LG"),
+    ("routerboard", "MikroTik"),
+    ("mikrotik", "MikroTik"),
+    ("sony", "Sony"),
+    ("intel", "Intel"),
+    ("realtek", "Realtek"),
+    ("samsung", "Samsung"),
+    ("brother", "Brother"),
+    ("tp-link", "TP-Link"),
+    ("keenetic", "Keenetic"),
+    ("huawei", "Huawei"),
+    ("google", "Google"),
+    ("raspberry pi", "Raspberry Pi"),
+    ("synology", "Synology"),
+    ("ubiquiti", "Ubiquiti"),
+    ("hon hai", "Foxconn"),
+    ("intertech services", "Yandex"),
+    ("hanzsung", "Hanzsung"),
+)
+
+
+def short_vendor_name(raw: str) -> str:
+    s = (raw or "").strip()
+    if not s:
+        return ""
+    low = s.lower()
+    for needle, short in _VENDOR_SHORT_MAP:
+        if needle in low:
+            return short
+    cleaned = re.sub(r",?\s+(Inc\.?|Co\.,?\s*Ltd\.?|Corp\.?|Corporation|Limited|Ltd\.?|AG|GmbH)$", "", s, flags=re.I).strip(" ,.")
+    return (cleaned or s)[:24]
+
+
+def lookup_oui_vendor(mac: str) -> tuple[str, str]:
+    m = (mac or "").lower()
+    if not MAC_RE.match(m) or is_private_mac(m):
+        return "", ""
+    prefix = m.replace(":", "")[:6].upper()
+    full = load_oui_db().get(prefix, "")
+    return short_vendor_name(full), full
+
+
+def load_dhcp_fingerprints() -> dict[str, dict]:
+    if not DHCP_FP_FILE.is_file():
+        return {}
+    try:
+        data = json.loads(DHCP_FP_FILE.read_text(encoding="utf-8"))
+        return {str(k).lower(): v for k, v in data.items() if isinstance(v, dict)} if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def load_device_hints() -> dict[str, dict]:
+    if not DEVICE_HINTS_FILE.is_file():
+        return {}
+    try:
+        data = json.loads(DEVICE_HINTS_FILE.read_text(encoding="utf-8"))
+        return {str(k).lower(): v for k, v in data.items() if isinstance(v, dict)} if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def save_device_hints(data: dict[str, dict]) -> None:
+    PANEL_DIR.mkdir(parents=True, exist_ok=True)
+    atomic_write_json(DEVICE_HINTS_FILE, data, 0o644)
+
+
+def classify_dhcp_fp(req_opts: str, vendor_class: str, client_id: str = "", hostname: str = "") -> tuple[str, str]:
+    vc = (vendor_class or "").strip()
+    vc_l = vc.lower()
+    if "msft" in vc_l:
+        return "Windows", "DHCP Opt60"
+    if vc_l.startswith("android-dhcp") or "android" in vc_l:
+        return "Android", "DHCP Opt60"
+    if "apple" in vc_l:
+        return "Apple", "DHCP Opt60"
+    if "udhcp" in vc_l or "busybox" in vc_l:
+        return "Linux / IoT", "DHCP Opt60"
+
+    opts = [o.strip() for o in (req_opts or "").split(",") if o.strip()]
+    opt_set = set(opts)
+    if opts:
+        # Apple iOS/macOS Option 55 typically includes 108/114/119/252
+        if ("108" in opt_set and "114" in opt_set and ("119" in opt_set or "252" in opt_set)) or req_opts in (
+            "1,121,3,6,15,108,114,119,252",
+            "1,121,3,6,15,119,252",
+            "1,3,6,15,119,252",
+        ):
+            return "Apple", "DHCP Opt55"
+        if "249" in opt_set and ("31" in opt_set or "44" in opt_set or "46" in opt_set):
+            return "Windows", "DHCP Opt55"
+        if {"26", "28", "51", "58", "59"}.issubset(opt_set):
+            return "Android", "DHCP Opt55"
+        if "12" in opt_set and "28" in opt_set and "42" in opt_set and "108" not in opt_set:
+            return "Linux", "DHCP Opt55"
+    return "", ""
+
+
+def fetch_mihomo_ip_hosts() -> dict[str, set[str]]:
+    by_ip: dict[str, set[str]] = {}
+    st, data = mihomo_api("GET", "/connections", timeout=2)
+    if st != 200 or not isinstance(data, dict):
+        return by_ip
+    for c in data.get("connections") or []:
+        m = c.get("metadata") or {}
+        sip = str(m.get("sourceIP") or "").strip()
+        if not sip:
+            continue
+        s = by_ip.setdefault(sip, set())
+        for fld in ("host", "sniffHost", "destinationIP"):
+            v = str(m.get(fld) or "").strip().lower()
+            if v:
+                s.add(v)
+    return by_ip
+
+
+def classify_traffic_os(hosts_and_ips: set[str]) -> tuple[str, str]:
+    if not hosts_and_ips:
+        return "", ""
+    for v in hosts_and_ips:
+        if v.startswith("17.") or v.endswith((
+            ".apple.com", ".icloud.com", ".mzstatic.com", ".edge.apple", ".apple-dns.net", ".itunes.com"
+        )):
+            return "Apple", "трафик Mihomo"
+    for v in hosts_and_ips:
+        if v in ("connectivitycheck.gstatic.com", "mtalk.google.com") or v.endswith((
+            ".android.clients.google.com", "connectivitycheck.android.com"
+        )):
+            return "Android", "трафик Mihomo"
+    for v in hosts_and_ips:
+        if v in ("msftconnecttest.com", "www.msftconnecttest.com", "dns.msftncsi.com") or v.endswith((
+            ".windowsupdate.com", ".microsoft.com", ".msedge.net"
+        )):
+            return "Windows", "трафик Mihomo"
+    for v in hosts_and_ips:
+        if v.endswith((".alice.yandex.net", ".appmetrica.yandex.net")):
+            return "Яндекс", "трафик Mihomo"
+    return "", ""
+
+
+def classify_name_hint(name: str, hostname: str, vendor: str) -> tuple[str, str]:
+    comb = f"{name} {hostname}".lower()
+    if any(k in comb for k in ("iphone", "ipad", "macbook", "imac", "applewatch", "appltv", "apple tv", "ipn", "iph")):
+        return "Apple", "имя"
+    if re.search(r"\bwin[-_0-9]", comb) or "windows" in comb:
+        return "Windows", "имя"
+    if "yandex-station" in comb or "яндекс" in comb:
+        return "Яндекс", "имя"
+    if "lgwebostv" in comb or "lg-" in comb:
+        return "LG", "имя"
+    if "miwifi" in comb or "mirouter" in comb or "xiaomi" in comb:
+        return "Xiaomi", "имя"
+    if "hl1210w" in comb or "принтер" in comb:
+        return "Принтер", "имя"
+    if "lwip" in comb or "bouffalo" in comb or "wlan0" in comb:
+        return "IoT", "имя"
+    if vendor:
+        return vendor, "OUI"
+    return "", ""
+
+
+def _snmp_enc_len(n: int) -> bytes:
+    if n < 128:
+        return bytes([n])
+    b = n.to_bytes((n.bit_length() + 7) // 8, "big")
+    return bytes([0x80 | len(b)]) + b
+
+
+def _snmp_tlv(t: int, v: bytes) -> bytes:
+    return bytes([t]) + _snmp_enc_len(len(v)) + v
+
+
+def _snmp_enc_oid(oid: str) -> bytes:
+    p = [int(x) for x in oid.split(".")]
+    out = bytearray([40 * p[0] + p[1]])
+    for x in p[2:]:
+        if x == 0:
+            out.append(0)
+        else:
+            b = []
+            while x:
+                b.append(x & 0x7F)
+                x >>= 7
+            for i in range(len(b) - 1, 0, -1):
+                out.append(b[i] | 0x80)
+            out.append(b[0])
+    return _snmp_tlv(0x06, bytes(out))
+
+
+def _snmp_dec_len(buf: bytes, i: int) -> tuple[int, int]:
+    b = buf[i]
+    i += 1
+    if b < 128:
+        return b, i
+    c = b & 0x7F
+    return int.from_bytes(buf[i : i + c], "big"), i + c
+
+
+def _snmp_dec_tlv(buf: bytes, i: int) -> tuple[int, bytes, int]:
+    t = buf[i]
+    l, i = _snmp_dec_len(buf, i + 1)
+    return t, buf[i : i + l], i + l
+
+
+def _snmp_dec_oid(v: bytes) -> str:
+    p = [v[0] // 40, v[0] % 40]
+    cur = 0
+    for b in v[1:]:
+        cur = (cur << 7) | (b & 0x7F)
+        if not (b & 0x80):
+            p.append(cur)
+            cur = 0
+    return ".".join(map(str, p))
+
+
+def _snmp_walk(host: str, comm: str, root_oid: str, timeout: float = 0.8) -> list[tuple[str, object]]:
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.settimeout(timeout)
+    cur = root_oid
+    res: list[tuple[str, object]] = []
+    req_id = 10
+    try:
+        for _ in range(512):
+            req_id += 1
+            vb = _snmp_tlv(0x30, _snmp_tlv(0x30, _snmp_enc_oid(cur) + b"\x05\x00"))
+            pdu = _snmp_tlv(
+                0xA1,
+                _snmp_tlv(0x02, req_id.to_bytes(4, "big", signed=True))
+                + _snmp_tlv(0x02, b"\x00")
+                + _snmp_tlv(0x02, b"\x00")
+                + vb,
+            )
+            pkt = _snmp_tlv(0x30, _snmp_tlv(0x02, b"\x01") + _snmp_tlv(0x04, comm.encode()) + pdu)
+            sock.sendto(pkt, (host, 161))
+            data, _ = sock.recvfrom(4096)
+            _, top, _ = _snmp_dec_tlv(data, 0)
+            i = 0
+            for _ in range(2):
+                _, _, i = _snmp_dec_tlv(top, i)
+            _, pdu_b, _ = _snmp_dec_tlv(top, i)
+            j = 0
+            for _ in range(3):
+                _, _, j = _snmp_dec_tlv(pdu_b, j)
+            _, vbl, _ = _snmp_dec_tlv(pdu_b, j)
+            _, item, _ = _snmp_dec_tlv(vbl, 0)
+            _, oid_b, k = _snmp_dec_tlv(item, 0)
+            vt, vv, _ = _snmp_dec_tlv(item, k)
+            oid = _snmp_dec_oid(oid_b)
+            if not oid.startswith(root_oid + ".") or vt in (0x80, 0x81, 0x82):
+                break
+            if vt == 0x02:
+                val: object = int.from_bytes(vv, "big", signed=True)
+            elif vt == 0x04:
+                val = vv
+            else:
+                val = (vt, vv)
+            res.append((oid, val))
+            cur = oid
+    finally:
+        sock.close()
+    return res
+
+
+def poll_mikrotik_fdb(force: bool = False) -> dict[str, str]:
+    if not SWITCH_SNMP_HOST:
+        return {}
+    now = time.time()
+    with SNMP_LOCK:
+        if not force and (now - SNMP_CACHE["ts"]) < 12.0:
+            return dict(SNMP_CACHE["fdb"])
+        try:
+            ifnames = SNMP_CACHE["ifnames"]
+            bp_if = SNMP_CACHE["bp"]
+            if force or not ifnames or not bp_if or (now - SNMP_CACHE["if_ts"]) > 180.0:
+                ifnames = {
+                    int(o.split(".")[-1]): v.decode(errors="ignore")
+                    for o, v in _snmp_walk(SWITCH_SNMP_HOST, SWITCH_SNMP_COMM, "1.3.6.1.2.1.31.1.1.1.1")
+                    if isinstance(v, (bytes, bytearray))
+                }
+                bp_if = {
+                    int(o.split(".")[-1]): int(v)
+                    for o, v in _snmp_walk(SWITCH_SNMP_HOST, SWITCH_SNMP_COMM, "1.3.6.1.2.1.17.1.4.1.2")
+                    if isinstance(v, int)
+                }
+                SNMP_CACHE["ifnames"] = ifnames
+                SNMP_CACHE["bp"] = bp_if
+                SNMP_CACHE["if_ts"] = now
+
+            fdb: dict[str, str] = {}
+            for o, port in _snmp_walk(SWITCH_SNMP_HOST, SWITCH_SNMP_COMM, "1.3.6.1.2.1.17.4.3.1.2"):
+                if not isinstance(port, int) or port <= 0:
+                    continue
+                parts = [int(x) for x in o.split(".")[-6:]]
+                mac = ":".join(f"{x:02x}" for x in parts)
+                ifname = ifnames.get(bp_if.get(port, -1), f"port{port}")
+                fdb[mac] = ifname
+            SNMP_CACHE["fdb"] = fdb
+            SNMP_CACHE["ts"] = now
+            return dict(fdb)
+        except Exception:
+            SNMP_CACHE["ts"] = now - 6.0
+            return dict(SNMP_CACHE["fdb"])
+
+
+def resolve_connection(ip_s: str, mac: str, seg: str, online: bool, fdb_map: dict[str, str], hint: dict) -> dict:
+    ovr = str(hint.get("conn_override") or "").strip().lower()
+    if ovr not in ("lan", "wifi"):
+        ovr = ""
+    live_port = fdb_map.get(mac, "") if mac else ""
+    cached_port = str(hint.get("last_port") or "").strip()
+    port = live_port or cached_port
+    port_cached = bool(not live_port and cached_port)
+
+    if seg == "wg0 · 8.x" or ip_s.startswith("192.168.8."):
+        return {
+            "conn_type": "wg",
+            "conn_label": "WG",
+            "conn_detail": "WireGuard wg0",
+            "switch_port": "",
+            "conn_override": "",
+            "conn_cached": False,
+        }
+    if (PROTECTED_MAC and mac == PROTECTED_MAC) or ip_s == PROTECTED_IP:
+        return {
+            "conn_type": "lan",
+            "conn_label": "Шлюз",
+            "conn_detail": "enp1s0 · ether4",
+            "switch_port": "ether4",
+            "conn_override": "",
+            "conn_cached": False,
+        }
+    if SWITCH_SNMP_HOST and ip_s == SWITCH_SNMP_HOST:
+        return {
+            "conn_type": "lan",
+            "conn_label": "Свитч",
+            "conn_detail": "MikroTik CRS125",
+            "switch_port": "switch",
+            "conn_override": "",
+            "conn_cached": False,
+        }
+
+    if ovr:
+        lbl = "LAN" if ovr == "lan" else "Wi-Fi"
+        det = f"вручную · {port}" if port else "указано вручную"
+        return {
+            "conn_type": ovr,
+            "conn_label": lbl,
+            "conn_detail": det,
+            "switch_port": port,
+            "conn_override": ovr,
+            "conn_cached": port_cached,
+        }
+
+    if AP_PORT_NAME and port == AP_PORT_NAME:
+        if MIROUTER_MAC and mac == MIROUTER_MAC:
+            return {
+                "conn_type": "lan",
+                "conn_label": "LAN",
+                "conn_detail": f"{port} (точка доступа)" + (" · кэш" if port_cached else ""),
+                "switch_port": port,
+                "conn_override": "",
+                "conn_cached": port_cached,
+            }
+        return {
+            "conn_type": "wifi",
+            "conn_label": "Wi-Fi",
+            "conn_detail": f"mirouter · {port}" + (" · кэш" if port_cached else ""),
+            "switch_port": port,
+            "conn_override": "",
+            "conn_cached": port_cached,
+        }
+
+    if port:
+        return {
+            "conn_type": "lan",
+            "conn_label": "LAN",
+            "conn_detail": port + (" · кэш" if port_cached else ""),
+            "switch_port": port,
+            "conn_override": "",
+            "conn_cached": port_cached,
+        }
+
+    return {
+        "conn_type": "unknown",
+        "conn_label": "—",
+        "conn_detail": "Офлайн / нет данных со свитча",
+        "switch_port": "",
+        "conn_override": "",
+        "conn_cached": False,
+    }
+
+
+def build_devices_snapshot(with_snmp: bool = True) -> dict:
     reservations = load_dhcp_reservations()
     res_by_mac = {str(r.get("mac", "")).lower(): r for r in reservations}
     res_by_ip = {str(r.get("ip", "")): r for r in reservations}
@@ -1288,18 +1779,21 @@ def build_devices_snapshot() -> dict:
 
     rows: dict[tuple[str, str], dict] = {}
     seen_ips = set()
-    seen_macs_online = set()
+    online_ip_by_mac: dict[str, str] = {}
 
     def add_or_update(ip_s: str, mac: str, seg: str, online: bool, conn_state: str, hostname: str = "", lease_exp: int = 0):
         mac = (mac or "").lower()
         ip_s = (ip_s or "").strip()
         key = (ip_s, mac) if ip_s else ("", mac)
         existing = rows.get(key)
-        res = res_by_ip.get(ip_s) or (res_by_mac.get(mac) if ip_s.startswith("192.168.1.") else None)
-        if ip_s and res and res.get("mac", "").lower() != mac and mac:
-            res_match = False
+        res_ip = res_by_ip.get(ip_s) if ip_s.startswith("192.168.1.") else None
+        if res_ip and (not mac or res_ip.get("mac", "").lower() == mac):
+            res = res_ip
+            res_match = True
         else:
-            res_match = bool(res) and ip_s.startswith("192.168.1.")
+            res = None
+            res_match = False
+        res_mac = res_by_mac.get(mac) if (mac and ip_s.startswith("192.168.1.") and not res_match) else None
         cl = client_by_ip.get(ip_s)
         friendly = (
             (res.get("name") if res_match and res and res.get("name") else "")
@@ -1317,12 +1811,13 @@ def build_devices_snapshot() -> dict:
             "conn_state": "offline",
             "pinned": False,
             "editable_dhcp": ip_s.startswith("192.168.1."),
-            "protected": (mac == PROTECTED_MAC or ip_s == PROTECTED_IP),
+            "protected": ((PROTECTED_MAC and mac == PROTECTED_MAC) or ip_s == PROTECTED_IP),
             "lease_expires": 0,
             "policy": (cl.get("policy") if cl else "default") or "default",
             "policy_target": (cl.get("target") if cl else "") or "",
             "note": (res.get("note") if res_match and res else "") or (cl.get("note") if cl else ""),
-            "dhcp_source": "dnsmasq" if ip_s.startswith("192.168.1.") else ("внешний DHCP" if ip_s.startswith("192.168.7.") else "wgpanel"),
+            "dns": (res.get("dns") if res_match and res else "") or "",
+            "dhcp_source": "dnsmasq .107" if ip_s.startswith("192.168.1.") else ("Кинетик .1" if ip_s.startswith("192.168.7.") else "wgpanel"),
         }
         if not item["name"] and friendly:
             item["name"] = friendly
@@ -1339,18 +1834,25 @@ def build_devices_snapshot() -> dict:
         rows[key] = item
         if ip_s:
             seen_ips.add(ip_s)
-        if online and mac:
-            seen_macs_online.add(mac)
+        if online and mac and ip_s:
+            online_ip_by_mac[mac] = ip_s
+        if res_mac and res_mac.get("ip") and res_mac.get("ip") != ip_s:
+            item["pending_ip"] = res_mac["ip"]
 
-    if PROTECTED_MAC:
-        add_or_update(PROTECTED_IP, PROTECTED_MAC, "LAN 1.x", True, "PERMANENT", "gateway")
+    add_or_update("192.168.1.107", PROTECTED_MAC, "LAN 1.x", True, "PERMANENT", "ssrv")
+    leases_by_ip = {ls["ip"]: (mac, ls) for mac, ls in leases.items() if ls.get("ip")}
     for a in arp_rows:
         st = a["state"]
+        amac = a["mac"]
+        if not amac and a["ip"].startswith("192.168.1."):
+            amac = res_by_ip.get(a["ip"], {}).get("mac", "") or (leases_by_ip.get(a["ip"], ("", {}))[0])
+        if not amac and st in ("INCOMPLETE", "FAILED"):
+            continue
         online = st in ("REACHABLE", "DELAY", "PROBE", "STALE", "PERMANENT")
-        lease = leases.get(a["mac"], {}) if a["ip"].startswith("192.168.1.") else {}
+        lease = leases.get(amac, {}) if (amac and a["ip"].startswith("192.168.1.")) else {}
         add_or_update(
             a["ip"],
-            a["mac"] or (res_by_ip.get(a["ip"], {}).get("mac", "")),
+            amac,
             segment_for_ip(a["ip"]),
             online,
             st,
@@ -1367,8 +1869,8 @@ def build_devices_snapshot() -> dict:
         rmac = str(r.get("mac") or "").strip().lower()
         if (rip, rmac) not in rows:
             add_or_update(rip, rmac, "LAN 1.x", False, "offline", "", 0)
-            if rmac in seen_macs_online:
-                rows[(rip, rmac)]["moved_to_vlan4"] = True
+            if rmac in online_ip_by_mac:
+                rows[(rip, rmac)]["current_ip"] = online_ip_by_mac[rmac]
 
     # Drop unpinned STALE ARP shadows when the same MAC has a stronger entry (active lease or REACHABLE/DELAY/PROBE/PERMANENT)
     strong_macs = set()
@@ -1393,6 +1895,75 @@ def build_devices_snapshot() -> dict:
             continue
         filtered_items.append(item)
 
+    fdb_map = poll_mikrotik_fdb() if with_snmp else dict(SNMP_CACHE.get("fdb") or {})
+    ip_hosts = fetch_mihomo_ip_hosts() if with_snmp else {}
+    dhcp_fps = load_dhcp_fingerprints()
+    with HINTS_LOCK:
+        hints = load_device_hints()
+        hints_dirty = False
+        now_hint = int(time.time())
+
+        for item in filtered_items:
+            mac = item.get("mac") or ""
+            ip_s = item.get("ip") or ""
+            priv = is_private_mac(mac)
+            vendor, vendor_full = lookup_oui_vendor(mac)
+            fp = dhcp_fps.get(mac, {}) if mac else {}
+            hint = hints.get(mac, {}) if mac else {}
+
+            if mac and mac in fdb_map:
+                live_port = fdb_map[mac]
+                if hint.get("last_port") != live_port:
+                    hint = dict(hint)
+                    hint["last_port"] = live_port
+                    hint["port_ts"] = now_hint
+                    hints[mac] = hint
+                    hints_dirty = True
+
+            # Determine OS / ecosystem guess
+            os_guess, os_source = classify_dhcp_fp(
+                fp.get("req_opts", ""),
+                fp.get("vendor_class", ""),
+                fp.get("client_id", ""),
+                fp.get("hostname", "") or item.get("hostname", ""),
+            )
+            tr_guess, tr_src = classify_traffic_os(ip_hosts.get(ip_s, set()))
+            if tr_guess and mac:
+                if hint.get("os_guess") != tr_guess or hint.get("os_source") != tr_src:
+                    hint = dict(hint)
+                    hint["os_guess"] = tr_guess
+                    hint["os_source"] = tr_src
+                    hint["os_ts"] = now_hint
+                    hints[mac] = hint
+                    hints_dirty = True
+            if not os_guess and tr_guess:
+                os_guess, os_source = tr_guess, tr_src
+            if not os_guess and hint.get("os_guess"):
+                os_guess = str(hint.get("os_guess") or "")
+                os_source = str(hint.get("os_source") or "кэш трафика")
+            if not os_guess:
+                os_guess, os_source = classify_name_hint(item.get("name", ""), item.get("hostname", ""), vendor)
+
+            conn_meta = resolve_connection(ip_s, mac, item.get("segment", ""), bool(item.get("online")), fdb_map, hint)
+
+            badge_parts = []
+            if os_guess:
+                badge_parts.append(os_guess)
+            if priv:
+                badge_parts.append("частный MAC")
+            item["private_mac"] = priv
+            item["vendor"] = vendor
+            item["vendor_full"] = vendor_full
+            item["os_guess"] = os_guess
+            item["os_source"] = os_source
+            item["dhcp_req_opts"] = fp.get("req_opts", "")
+            item["dhcp_vendor_class"] = fp.get("vendor_class", "")
+            item["device_badge"] = " · ".join(badge_parts)
+            item.update(conn_meta)
+
+        if hints_dirty:
+            save_device_hints(hints)
+
     devices = sorted(
         filtered_items,
         key=lambda x: (
@@ -1411,7 +1982,7 @@ def build_devices_snapshot() -> dict:
 
 
 def lookup_ip_device_meta() -> dict[str, dict]:
-    snap = build_devices_snapshot()
+    snap = build_devices_snapshot(with_snmp=False)
     meta: dict[str, dict] = {}
     for d in snap["devices"]:
         ip_s = d.get("ip") or ""
@@ -1515,7 +2086,7 @@ def get_wan_status() -> dict:
     extra = []
     for l in route_out.splitlines():
         if l.startswith("192.168.2.0/24"):
-            extra.append({"label": "Site-to-Site", "route": l})
+            extra.append({"label": "Ржевка (ForRjevka)", "route": l})
         elif l.startswith("192.168.7.0/24"):
             extra.append({"label": "VLAN 4", "route": l})
         elif l.startswith("192.168.8.0/24"):
@@ -1556,7 +2127,7 @@ def get_wan_status() -> dict:
 
 
 def wan_helper_call(payload: dict, timeout: float = 45.0) -> dict:
-    """Call the root-owned WAN/DNS helper over a local Unix socket."""
+    """Call the root-owned WAN helper over a local Unix socket."""
     s = None
     try:
         s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
@@ -1608,10 +2179,10 @@ def get_wan_config_view(include_password: bool = False) -> dict:
 def build_wan_export() -> dict:
     res = wan_helper_call({"action": "get_config", "include_password": True})
     return {
-        "format": "mihomocraze-wan-pppoe",
+        "format": "mihomo-panel-wan-pppoe",
         "version": 1,
         "exported_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-        "source": f"{socket.gethostname()} ({PROTECTED_IP})",
+        "source": "ssrv (192.168.1.107)",
         "note": "Файл содержит пароль PPPoE — храни аккуратно.",
         "config": res.get("config") or {},
     }
@@ -1621,10 +2192,10 @@ def build_dns_export() -> dict:
     res = wan_helper_call({"action": "get_dns_config"})
     dns = res.get("dns") or {}
     return {
-        "format": "mihomocraze-dns",
+        "format": "mihomo-panel-dns",
         "version": 1,
         "exported_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-        "source": f"{socket.gethostname()} ({PROTECTED_IP})",
+        "source": "ssrv (192.168.1.107)",
         "note": "Настройки dnsmasq (hub19.conf) и dnscrypt-proxy (dnscrypt-proxy.toml); секретов нет.",
         "servers": dns.get("servers") or [],
         "dnsmasq": dns.get("dnsmasq") or {},
@@ -1750,7 +2321,7 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as e:
                 self._json(503, {"ok": False, "error": str(e)})
                 return
-            fn = "wan-pppoe-export-" + time.strftime("%Y%m%d-%H%M%S") + ".json"
+            fn = "wan-pppoe-ssrv-" + time.strftime("%Y%m%d-%H%M%S") + ".json"
             body = json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")
             self._send(200, "application/json; charset=utf-8", body, {
                 "Content-Disposition": f'attachment; filename="{fn}"',
@@ -1769,7 +2340,7 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as e:
                 self._json(503, {"ok": False, "error": str(e)})
                 return
-            fn = "dns-config-export-" + time.strftime("%Y%m%d-%H%M%S") + ".json"
+            fn = "dns-config-ssrv-" + time.strftime("%Y%m%d-%H%M%S") + ".json"
             body = json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")
             self._send(200, "application/json; charset=utf-8", body, {
                 "Content-Disposition": f'attachment; filename="{fn}"',
@@ -1790,7 +2361,7 @@ class Handler(BaseHTTPRequestHandler):
                 live = px_map.get(t["name"]) or {}
                 hist = live.get("history") or []
                 cached = pings.get(t["name"]) or {}
-                if t.get("enabled") and hist:
+                if hist:
                     v["delay"] = hist[-1].get("delay")
                     v["alive"] = live.get("alive")
                     v["ping_ts"] = cached.get("ts") or ""
@@ -1802,7 +2373,7 @@ class Handler(BaseHTTPRequestHandler):
                     v["ping_cached"] = True
                 else:
                     v["delay"] = None
-                    v["alive"] = live.get("alive") if t.get("enabled") else None
+                    v["alive"] = live.get("alive") if hist else None
                     v["ping_ts"] = ""
                     v["ping_cached"] = False
                 tunnels.append(v)
@@ -2312,15 +2883,16 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/tunnels/ping":
                 names = body.get("names")
                 tunnels = load_tunnels()
-                targets = [t["name"] for t in tunnels if t.get("enabled") and (not names or t["name"] in names)]
+                targets = [t["name"] for t in tunnels if (not names or t["name"] in names)]
                 results: dict = {}
                 lock = threading.Lock()
                 threads = []
+                ping_url = normalize_ping_url(str(body.get("url") or load_settings().get("ping_url") or ""))
                 ts_label = time.strftime("%H:%M")
                 ts_epoch = int(time.time())
 
                 def probe(nm: str):
-                    q = urllib.parse.urlencode({"url": "https://www.gstatic.com/generate_204", "timeout": "5000"})
+                    q = urllib.parse.urlencode({"url": ping_url, "timeout": "5000"})
                     st, res = mihomo_api("GET", f"/proxies/{urllib.parse.quote(nm, safe='')}/delay?{q}", timeout=7)
                     with lock:
                         if st == 200 and isinstance(res, dict) and "delay" in res:
@@ -2339,7 +2911,7 @@ class Handler(BaseHTTPRequestHandler):
                         pings = load_pings()
                         pings.update(results)
                         save_pings(pings)
-                self._json(200, {"ok": True, "ts": ts_label, "results": results})
+                self._json(200, {"ok": True, "ts": ts_label, "url": ping_url, "results": results})
                 return
 
             if path == "/api/groups/save":
@@ -2535,13 +3107,15 @@ class Handler(BaseHTTPRequestHandler):
                 return
 
             if path == "/api/settings/save":
-                ru_direct = bool(body.get("ru_direct", False))
-                mt = str(body.get("match_target") or "DIRECT").strip()
+                cur_s = load_settings()
+                ru_direct = bool(body["ru_direct"]) if "ru_direct" in body else cur_s["ru_direct"]
+                mt = (str(body.get("match_target") or "DIRECT").strip() or "DIRECT") if "match_target" in body else cur_s["match_target"]
+                ping_url = normalize_ping_url(str(body.get("ping_url") or "")) if "ping_url" in body else cur_s["ping_url"]
                 gnames = {g["name"] for g in load_groups()}
                 if mt not in ("DIRECT", "REJECT") and mt not in gnames:
                     self._json(400, {"ok": False, "error": f"Неизвестная цель MATCH: {mt!r}"})
                     return
-                new_s = {"ru_direct": ru_direct, "match_target": mt}
+                new_s = {"ru_direct": ru_direct, "match_target": mt, "ping_url": ping_url}
                 ok, msg = apply_config(settings=new_s)
                 if not ok:
                     self._json(400, {"ok": False, "error": msg})
@@ -2602,14 +3176,15 @@ class Handler(BaseHTTPRequestHandler):
                 ip_s = str(body.get("ip") or "").strip()
                 name = str(body.get("name") or "").strip()[:48]
                 note = str(body.get("note") or "").strip()[:120]
+                dns_s = normalize_dns_list(str(body.get("dns") or ""))
                 try:
                     ip_obj = ipaddress.IPv4Address(ip_s)
                 except ValueError:
                     raise ValueError(f"Некорректный IPv4: {ip_s!r}")
                 if ip_obj not in LAN_NET_1 or ip_obj in (LAN_NET_1.network_address, LAN_NET_1.broadcast_address, ipaddress.IPv4Address("192.168.1.1")):
                     raise ValueError("Фиксация в dnsmasq .107 доступна только для диапазона 192.168.1.2–192.168.1.254")
-                if PROTECTED_MAC and ip_s == PROTECTED_IP and mac != PROTECTED_MAC:
-                    raise ValueError("Адрес шлюза зарезервирован")
+                if ip_s == PROTECTED_IP and mac != PROTECTED_MAC:
+                    raise ValueError("Адрес 192.168.1.107 зарезервирован за шлюзом ssrv")
 
                 prev_ts = load_dhcp_sync_status().get("ts", "")
                 rows = load_dhcp_reservations()
@@ -2621,7 +3196,10 @@ class Handler(BaseHTTPRequestHandler):
                     if rip == ip_s:
                         raise ValueError(f"IP {ip_s} уже закреплён за MAC {rmac}")
                 rows = [r for r in rows if str(r.get("mac") or "").lower() not in (mac, old_mac)]
-                rows.append({"mac": mac, "ip": ip_s, "name": name, "note": note})
+                entry = {"mac": mac, "ip": ip_s, "name": name, "note": note}
+                if dns_s:
+                    entry["dns"] = dns_s
+                rows.append(entry)
                 rows.sort(key=lambda r: tuple(int(o) for o in r["ip"].split(".")))
                 save_dhcp_reservations(rows)
 
@@ -2637,7 +3215,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(200, {
                     "ok": True,
                     "sync_status": sync_st,
-                    "message": f"Закреплено: {name or mac} → {ip_s} (dnsmasq обновлён)",
+                    "message": f"Закреплено: {name or mac} → {ip_s}" + (f" (DNS: {dns_s})" if dns_s else "") + " (dnsmasq обновлён)",
                 })
                 return
 
@@ -2645,7 +3223,7 @@ class Handler(BaseHTTPRequestHandler):
                 mac = normalize_mac(body.get("mac") or "")
                 ip_s = str(body.get("ip") or "").strip()
                 if (PROTECTED_MAC and mac == PROTECTED_MAC) or ip_s == PROTECTED_IP:
-                    raise ValueError("Нельзя открепить адрес самого шлюза")
+                    raise ValueError("Нельзя открепить адрес самого шлюза 192.168.1.107 (ssrv)")
                 prev_ts = load_dhcp_sync_status().get("ts", "")
                 rows = load_dhcp_reservations()
                 new_rows = [r for r in rows if not (str(r.get("mac") or "").lower() == mac and (not ip_s or str(r.get("ip") or "") == ip_s))]
@@ -2662,22 +3240,43 @@ class Handler(BaseHTTPRequestHandler):
 
             if path == "/api/devices/rename":
                 mac = normalize_mac(body.get("mac") or "")
-                name = str(body.get("name") or "").strip()[:48]
-                names = load_device_names()
-                if name:
-                    names[mac] = name
+                if "name" in body:
+                    name = str(body.get("name") or "").strip()[:48]
+                    names = load_device_names()
+                    if name:
+                        names[mac] = name
+                    else:
+                        names.pop(mac, None)
+                    save_device_names(names)
+                    rows = load_dhcp_reservations()
+                    changed = False
+                    for r in rows:
+                        if str(r.get("mac") or "").lower() == mac:
+                            r["name"] = name
+                            changed = True
+                    if changed:
+                        save_dhcp_reservations(rows)
                 else:
-                    names.pop(mac, None)
-                save_device_names(names)
-                rows = load_dhcp_reservations()
-                changed = False
-                for r in rows:
-                    if str(r.get("mac") or "").lower() == mac:
-                        r["name"] = name
-                        changed = True
-                if changed:
-                    save_dhcp_reservations(rows)
-                self._json(200, {"ok": True, "mac": mac, "name": name, "message": f"Имя обновлено: {name or mac}"})
+                    name = load_device_names().get(mac, "")
+                if "conn_override" in body:
+                    ovr = str(body.get("conn_override") or "").strip().lower()
+                    if ovr not in ("", "auto", "lan", "wifi"):
+                        raise ValueError("Недопустимый тип подключения (ожидается auto/lan/wifi)")
+                    if ovr == "auto":
+                        ovr = ""
+                    with HINTS_LOCK:
+                        hints = load_device_hints()
+                        rec = dict(hints.get(mac) or {})
+                        if ovr:
+                            rec["conn_override"] = ovr
+                        else:
+                            rec.pop("conn_override", None)
+                        if rec:
+                            hints[mac] = rec
+                        else:
+                            hints.pop(mac, None)
+                        save_device_hints(hints)
+                self._json(200, {"ok": True, "mac": mac, "name": name, "message": f"Параметры обновлены: {name or mac}"})
                 return
 
             if path == "/api/apply":

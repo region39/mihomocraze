@@ -44,6 +44,25 @@ def sanitize_comment(s: str) -> str:
     return re.sub(r"[\r\n]+", " ", str(s or "")).strip()[:64]
 
 
+def parse_custom_dns(raw: str) -> str:
+    text = str(raw or "").strip()
+    if not text:
+        return ""
+    ips = []
+    for part in re.split(r"[\s,;]+", text):
+        if not part:
+            continue
+        ip = ipaddress.IPv4Address(part)
+        if ip.is_unspecified or ip.is_multicast or str(ip) == "255.255.255.255":
+            raise ValueError(f"forbidden DNS IP: {part}")
+        s = str(ip)
+        if s not in ips:
+            ips.append(s)
+    if len(ips) > 3:
+        raise ValueError("too many DNS servers (max 3)")
+    return ",".join(ips)
+
+
 def main() -> int:
     try:
         data = json.loads(SRC.read_text(encoding="utf-8"))
@@ -89,25 +108,41 @@ def main() -> int:
             return 1
         seen_macs.add(mac)
         seen_ips.add(ip_s)
+        try:
+            dns_s = parse_custom_dns(row.get("dns") or "")
+        except ValueError as e:
+            write_status(False, len(clean), f"invalid DNS for {mac}: {e}")
+            return 1
         nm = sanitize_comment(row.get("name") or names.get(mac, ""))
-        clean.append((mac, ip_s, nm))
+        clean.append((mac, ip_s, nm, dns_s))
 
     if PROTECTED_MAC and PROTECTED_IP not in seen_ips:
-        clean.append((PROTECTED_MAC, PROTECTED_IP, "gateway"))
+        clean.append((PROTECTED_MAC, PROTECTED_IP, "gateway", ""))
 
     clean.sort(key=lambda x: tuple(int(o) for o in x[1].split(".")))
+    has_custom_dns = any(x[3] for x in clean)
+    default_dns_line = (
+        "dhcp-option=interface:enp1s0,tag:!custom_dns,option:dns-server,192.168.1.107"
+        if has_custom_dns
+        else "dhcp-option=interface:enp1s0,option:dns-server,192.168.1.107"
+    )
 
     lines = [
         "# DHCP для основной LAN 192.168.1.0/24 (генерируется sync-lan-dhcp.py из mihomo-panel :9091)",
-        "# Не включай второй DHCP-сервер в том же сегменте L2!",
+        "# НЕ включать DHCP 1.x на Кинетике!",
         "dhcp-range=interface:enp1s0,192.168.1.33,192.168.1.152,255.255.255.0,7h",
         "dhcp-option=interface:enp1s0,option:router,192.168.1.107",
-        "dhcp-option=interface:enp1s0,option:dns-server,192.168.1.107",
+        default_dns_line,
         "# Статические привязки MAC -> IP:",
     ]
-    for mac, ip_s, nm in clean:
+    for mac, ip_s, nm, dns_s in clean:
         comment = f"  # {nm}" if nm else ""
-        lines.append(f"dhcp-host={mac},{ip_s}{comment}")
+        if dns_s:
+            tag = "dns_" + mac.replace(":", "")
+            lines.append(f"dhcp-host={mac},set:custom_dns,set:{tag},{ip_s}{comment}")
+            lines.append(f"dhcp-option=tag:{tag},option:dns-server,{dns_s}")
+        else:
+            lines.append(f"dhcp-host={mac},{ip_s}{comment}")
 
     new_content = "\n".join(lines) + "\n"
     prev_content = DST.read_text(encoding="utf-8") if DST.is_file() else ""

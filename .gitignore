@@ -21,3 +21,5 @@ dhcp-sync-status.json
 __pycache__/
 *.pyc
 .DS_Store
+device-hints.json
+dhcp-fingerprints.json

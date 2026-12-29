@@ -1082,7 +1082,7 @@ def get_dns_config() -> dict:
     if DNSMASQ_DHCP.is_file():
         for line in DNSMASQ_DHCP.read_text(encoding="utf-8", errors="replace").splitlines():
             s = line.strip()
-            if s.startswith("dhcp-option=") and "option:dns-server," in s:
+            if s.startswith("dhcp-option=") and "tag:dns_" not in s and "option:dns-server," in s:
                 dhcp_dns.extend(x.strip() for x in s.split("option:dns-server,", 1)[1].split(",") if x.strip())
     resolv: list[str] = []
     if Path("/etc/resolv.conf").is_file():
@@ -1102,7 +1102,7 @@ def get_dns_config() -> dict:
         "hub_path": str(DNSMASQ_HUB),
         "toml_path": str(DNSCRYPT_TOML),
         "dhcp_path": str(DNSMASQ_DHCP),
-        "listeners": ["127.0.0.1:53", "192.168.1.107:53", "192.168.7.2:53", "192.168.8.1:53"],
+        "listeners": ["127.0.0.1:53", "192.168.1.107:53", "192.168.8.1:53"],
         "upstream_listen": ", ".join(dnscrypt.get("listen_addresses") or ["127.0.0.1:5053"]),
         "upstreams": dnsmasq.get("upstreams") or ([dnsmasq["upstream"]] if dnsmasq.get("upstream") else []),
         "dhcp_dns": sorted(set(dhcp_dns)),

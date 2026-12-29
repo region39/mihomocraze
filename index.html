@@ -34,7 +34,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font:14px/1.5
 ::-webkit-scrollbar-thumb:hover{background:#9aa5b1}
 
 .topbar{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-.topbar-in{max-width:1520px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.topbar-in{max-width:1660px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:10px;margin-right:auto}
 .brand-mark{width:30px;height:30px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;flex:none}
 .brand h1{margin:0;font-size:16px;font-weight:700;letter-spacing:-.02em}
@@ -54,8 +54,8 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font:14px/1.5
 .btn-sm{padding:5px 9px;font-size:12px;border-radius:7px}
 .btn-icon{padding:4px 6px;min-width:26px;height:26px;justify-content:center;border-radius:6px}
 
-.wrap{max-width:1520px;margin:0 auto;padding:20px 20px 48px}
-.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:18px;align-items:start}
+.wrap{max-width:1660px;margin:0 auto;padding:18px 20px 48px}
+.layout{display:grid;grid-template-columns:224px minmax(0,1fr) 300px;gap:18px;align-items:start}
 .main-col{min-width:0}
 .help-aside{position:sticky;top:72px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;font-size:12.5px;line-height:1.48;color:var(--ink)}
 .help-aside h2{margin:0 0 10px;font-size:14px;font-weight:700;letter-spacing:-.015em;display:flex;align-items:center;gap:7px}
@@ -80,15 +80,17 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font:14px/1.5
 .domain-pills{display:flex;gap:4px;flex-wrap:wrap}
 .domain-pill{font:11px var(--mono);padding:2px 6px;border-radius:5px;background:var(--surface-sub);border:1px solid var(--line-soft);color:var(--ink);max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chain-text{font:12px var(--mono);color:var(--ink);word-break:break-word}
-@media(max-width:1080px){.layout{grid-template-columns:1fr}.help-aside{position:static}}
-
-.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:18px;overflow-x:visible;flex-wrap:wrap}
-.tab{appearance:none;background:none;border:0;border-bottom:2px solid transparent;padding:9px 10px;font:600 13px/1.2 var(--sans);color:var(--muted);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
-.tab:hover{color:var(--ink)}
-.tab:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:6px 6px 0 0}
-.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
-.tab-count{font:600 11px/1 var(--mono);background:var(--line-soft);color:var(--muted);padding:2px 5px;border-radius:99px}
-.tab.active .tab-count{background:var(--accent-soft);color:#095a45}
+.tabs.side-nav{position:sticky;top:72px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:8px;display:flex;flex-direction:column;gap:3px;margin:0}
+.tabs.side-nav .tab{appearance:none;background:none;border:0;border-left:3px solid transparent;border-radius:8px;padding:9px 10px;width:100%;font:600 13px/1.25 var(--sans);color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;transition:background .12s,color .12s,border-color .12s}
+.tabs.side-nav .tab-lbl{display:inline-flex;align-items:center;gap:8px;min-width:0}
+.tabs.side-nav .tab-lbl .ico{width:15px;height:15px;flex:none;opacity:.78}
+.tabs.side-nav .tab:hover{background:var(--surface-sub);color:var(--ink)}
+.tabs.side-nav .tab:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.tabs.side-nav .tab.active{background:var(--accent-soft);color:#095a45;border-left-color:var(--accent)}
+.tabs.side-nav .tab.active .ico{opacity:1}
+.tab-count{font:600 11px/1 var(--mono);background:var(--line-soft);color:var(--muted);padding:2px 6px;border-radius:99px;flex:none}
+.tabs.side-nav .tab.active .tab-count{background:#cbe9de;color:#084c3b}
+@media(max-width:1240px){.layout{grid-template-columns:210px minmax(0,1fr)}.help-aside{grid-column:1 / -1;position:static}}
 
 .pane{display:none}
 .pane.active{display:block}
@@ -271,6 +273,41 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
 .dev-mac{display:block;font:400 11.5px/1.3 var(--mono);color:var(--muted);margin-top:1px}
 .dev-seg{font-size:13px;color:var(--ink);font-weight:500}
 .dev-warn-tag{display:inline-flex;align-items:center;padding:2px 6px;border-radius:5px;background:#fff4e6;color:#9a5b00;font-size:11px;font-weight:600;margin-left:5px}
+.dev-table th,.dev-table td{padding:7px 10px}
+.dev-badge-hint{display:inline-flex;align-items:center;gap:4px;padding:1px 6px;border-radius:99px;background:#eef2f7;color:#475569;font:500 10.5px/1.35 var(--sans);margin-left:6px;vertical-align:middle}
+.dev-badge-hint.priv{background:#fff4e6;color:#9a5b00;border:1px solid #f7d9b2}
+.dev-badge-hint.apple{background:#f1f5f9;color:#1e293b}
+.dev-conn{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;color:var(--ink);white-space:nowrap}
+.dev-conn svg{width:14px;height:14px;flex:none}
+.dev-conn.lan{color:#0b7a5d}
+.dev-conn.wifi{color:#1d6ec4}
+.dev-conn.wg{color:#7c3aed}
+.dev-conn-sub{font:400 11px/1.2 var(--mono);color:var(--muted);margin-left:2px}
+.dev-table th:last-child,.dev-table td:last-child{width:46px;padding-right:10px}
+.copyable{cursor:pointer;border-radius:5px;padding:2px 5px;margin:-2px -5px;transition:background .12s,color .12s;display:inline-flex;align-items:center;gap:5px;border:0;background:none;font:inherit;color:inherit;text-align:left}
+.copyable:hover{background:var(--accent-soft);color:#095a45}
+.copyable .copy-ico{width:12px;height:12px;opacity:.45;flex:none}
+.copyable:hover .copy-ico{opacity:1}
+.dev-dns-pill{display:inline-flex;align-items:center;padding:1px 6px;border-radius:99px;background:var(--blue-soft);color:var(--blue);font:600 10.5px/1.3 var(--mono);margin-left:6px}
+.dev-gear-btn{padding:5px;min-width:28px;height:28px;border-radius:7px;color:var(--muted)}
+.dev-gear-btn:hover,.dev-gear-btn.open{background:var(--accent-soft);border-color:#a5d8c7;color:#095a45}
+.dev-gear-btn svg{width:15px;height:15px;transition:transform .18s}
+.dev-gear-btn.open svg{transform:rotate(45deg)}
+tr.dev-row-open{background:#f4faf7}
+tr.dev-row-open td{border-bottom-color:transparent}
+tr.dev-drawer-row>td{padding:0 12px 12px;background:#f4faf7;border-bottom:1px solid var(--line)}
+.dev-drawer{background:var(--surface);border:1px solid #bfe0d4;border-radius:10px;padding:14px 16px;box-shadow:0 4px 14px rgba(11,122,93,.06)}
+.dev-drawer-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--line-soft)}
+.dev-drawer-title{font-weight:700;font-size:14px;color:var(--ink);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dev-drawer-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.copy-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:6px;border:1px solid var(--line);background:var(--surface-sub);font:500 12px/1.2 var(--mono);color:var(--ink);cursor:pointer;transition:background .12s,border-color .12s}
+.copy-chip:hover{background:var(--accent-soft);border-color:#9bd2bf;color:#095a45}
+.copy-chip .copy-ico{width:12px;height:12px;opacity:.6}
+.dev-drawer-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;align-items:end}
+.dev-drawer-check{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer;padding:4px 0}
+.dev-drawer-check input{width:15px;height:15px;accent-color:var(--accent);cursor:pointer}
+.dev-drawer-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--line-soft)}
+.dev-drawer input:disabled{background:var(--line-soft);color:var(--muted);cursor:not-allowed}
 
 /* Modal popup for device Mihomo policy */
 .modal-backdrop{position:fixed;inset:0;z-index:60;background:rgba(15,23,32,.42);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:18px}
@@ -293,9 +330,14 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
   .wrap{padding:12px 12px 40px}
   .layout{gap:14px}
 
-  .tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;scroll-snap-type:x proximity;margin:0 -12px 14px;padding:0 12px;gap:2px}
-  .tabs::-webkit-scrollbar{display:none}
-  .tab{flex:none;padding:9px 10px;font-size:12.5px;min-height:38px;scroll-snap-align:start}
+  .layout{grid-template-columns:1fr;gap:12px}
+  .tabs.side-nav{position:sticky;top:var(--topbar-h,52px);z-index:18;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;scroll-snap-type:x proximity;margin:0 -12px 2px;padding:6px 12px;gap:4px;border-radius:0;border-left:0;border-right:0;background:rgba(255,255,255,.96);backdrop-filter:blur(8px)}
+  .tabs.side-nav::-webkit-scrollbar{display:none}
+  .tabs.side-nav .tab{width:auto;flex:none;border-left:0;border-bottom:2px solid transparent;border-radius:7px;padding:7px 10px;font-size:12.5px;min-height:36px;white-space:nowrap;scroll-snap-align:start}
+  .tabs.side-nav .tab.active{border-bottom-color:var(--accent)}
+  .dev-drawer-grid{grid-template-columns:1fr}
+  tr.dev-drawer-row{display:block}
+  tr.dev-drawer-row>td{display:block !important;padding:0 8px 10px !important}
 
   .wan-card{padding:11px 12px;margin-bottom:12px}
   .wan-meta,.wan-muted{overflow-wrap:anywhere}
@@ -383,7 +425,7 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
       <span class="brand-mark" aria-hidden="true">
         <svg class="ico" viewBox="0 0 24 24"><path d="M12 2 4 6v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V6l-8-4Z"/><path d="M9 12l2 2 4-4"/></svg>
       </span>
-      <h1>MihomoCraze</h1>
+      <h1>Mihomo · .107</h1>
       <span class="status-pill" id="coreStatus"><span class="status-dot"></span>загрузка…</span>
     </div>
     <div class="top-actions">
@@ -404,6 +446,15 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
 
 <main class="wrap">
   <div class="layout">
+  <nav class="tabs side-nav" role="tablist" aria-label="Разделы панели">
+    <button class="tab active" type="button" role="tab" data-tab="tunnels" title="Туннели WireGuard и AmneziaWG: загрузка .conf, пинг, активные/резерв, пакетное обновление"><span class="tab-lbl"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg><span>Туннели WG / AWG</span></span><span class="tab-count" id="cntTunnels">0</span></button>
+    <button class="tab" type="button" role="tab" data-tab="groups" title="Группы и маршруты: приоритет правил, списки доменов и подсетей, MATCH"><span class="tab-lbl"><svg class="ico" viewBox="0 0 24 24"><path d="M3 6h7l2 3h9v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Группы и маршруты</span></span><span class="tab-count" id="cntGroups">0</span></button>
+    <button class="tab" type="button" role="tab" data-tab="clients" title="Клиенты и живой трафик: активные соединения, персональные политики по IP"><span class="tab-lbl"><svg class="ico" viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span>Клиенты и трафик</span></span><span class="tab-count" id="cntClients">0</span></button>
+    <button class="tab" type="button" role="tab" data-tab="devices" title="Устройства и DHCP: карточки устройств, фиксации MAC → IP в dnsmasq"><span class="tab-lbl"><svg class="ico" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span>Устройства и DHCP</span></span><span class="tab-count" id="cntDevices">0</span></button>
+    <button class="tab" type="button" role="tab" data-tab="trace" title="Проверка маршрута: куда пойдёт домен или IP"><span class="tab-lbl"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span>Проверка маршрута</span></span></button>
+    <button class="tab" type="button" role="tab" data-tab="wan" title="Подключение WAN (PPPoE): просмотр и редактирование, импорт/экспорт"><span class="tab-lbl"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span>Подключение WAN</span></span></button>
+    <button class="tab" type="button" role="tab" data-tab="dns" title="DNS: dnsmasq и dnscrypt-proxy DoH, серверы и пересылки, импорт/экспорт"><span class="tab-lbl"><svg class="ico" viewBox="0 0 24 24"><path d="M12 2 4 6v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V6l-8-4Z"/></svg><span>DNS</span></span></button>
+  </nav>
   <div class="main-col">
   <section class="wan-card" id="wanCard" aria-label="WAN PPPoE и TPROXY">
     <div class="wan-row">
@@ -424,15 +475,7 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
     </details>
   </section>
 
-  <nav class="tabs" role="tablist">
-    <button class="tab active" type="button" role="tab" data-tab="tunnels" title="Туннели WireGuard и AmneziaWG: загрузка .conf, пинг, активные/резерв, пакетное обновление">Туннели WG / AWG <span class="tab-count" id="cntTunnels">0</span></button>
-    <button class="tab" type="button" role="tab" data-tab="groups" title="Группы и маршруты: приоритет правил, списки доменов и подсетей, MATCH">Группы и маршруты <span class="tab-count" id="cntGroups">0</span></button>
-    <button class="tab" type="button" role="tab" data-tab="clients" title="Клиенты и живой трафик: активные соединения, персональные политики по IP">Клиенты и трафик <span class="tab-count" id="cntClients">0</span></button>
-    <button class="tab" type="button" role="tab" data-tab="devices" title="Устройства и DHCP: карточки устройств, фиксации MAC → IP в dnsmasq">Устройства и DHCP <span class="tab-count" id="cntDevices">0</span></button>
-    <button class="tab" type="button" role="tab" data-tab="trace" title="Проверка маршрута: куда пойдёт домен или IP">Проверка маршрута</button>
-    <button class="tab" type="button" role="tab" data-tab="wan" title="Подключение WAN (PPPoE): просмотр и редактирование, импорт/экспорт">Подключение WAN</button>
-    <button class="tab" type="button" role="tab" data-tab="dns" title="DNS: dnsmasq и dnscrypt-proxy DoH, серверы и пересылки, импорт/экспорт">DNS</button>
-  </nav>
+
 
   <!-- TAB 1: TUNNELS -->
   <section class="pane active" id="pane-tunnels">
@@ -445,6 +488,10 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
         <button class="btn" id="btnPingAll" type="button">
           <svg class="ico" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
           Проверить пинг
+        </button>
+        <button class="btn" id="btnReconnectWg" type="button" title="Чистый перезапуск Mihomo с пересозданием всех сокетов WG/AWG">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          Переподключить все WG
         </button>
         <button class="btn" id="btnEnableAll" type="button" title="Включить все туннели в конфиг Mihomo">Включить все</button>
         <button class="btn" id="btnDisableAll" type="button" title="Перевести все туннели в резерв">В резерв все</button>
@@ -579,6 +626,19 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
       </div>
     </div>
 
+    <div class="ping-bar" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding:9px 12px;background:var(--surface);border:1px solid var(--line);border-radius:9px">
+      <span class="muted" style="font-weight:600">URL проверки:</span>
+      <select id="pingUrlPreset" style="padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:#fbfcfd;font:12.5px var(--sans);color:var(--ink);max-width:100%">
+        <option value="https://www.gstatic.com/generate_204">Google (gstatic.com/generate_204)</option>
+        <option value="https://cp.cloudflare.com/generate_204">Cloudflare (cp.cloudflare.com/generate_204)</option>
+        <option value="http://www.msftconnecttest.com/connecttest.txt">Microsoft (msftconnecttest.com)</option>
+        <option value="https://www.apple.com/library/test/success.html">Apple (apple.com/library/test)</option>
+        <option value="custom">Свой URL…</option>
+      </select>
+      <input id="pingUrlCustom" type="text" class="mono hidden" placeholder="https://example.com/generate_204" style="flex:1 1 220px;min-width:180px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:#fbfcfd;font-size:12.5px">
+      <button class="btn btn-sm" id="btnSavePingUrl" type="button" title="Сохранить URL для фоновой проверки всех групп и перезапустить Mihomo">Сохранить и применить</button>
+    </div>
+
     <div class="panel">
       <div class="table-wrap">
         <table class="mob-cards">
@@ -588,7 +648,7 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
               <th>Endpoint</th>
               <th>IP / MTU</th>
               <th>Протокол</th>
-              <th>Пинг (generate_204)</th>
+              <th>Пинг <span id="pingHostLbl" class="muted" style="font-weight:500"></span></th>
               <th style="text-align:right">Действия</th>
             </tr>
           </thead>
@@ -794,7 +854,7 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
         </div>
         <div class="field">
           <label for="clName">Имя клиента</label>
-          <input id="clName" type="text" placeholder="Workstation, iPhone">
+          <input id="clName" type="text" placeholder="WIN-10, iPhone Лиза">
         </div>
         <div class="field">
           <label for="clPolicy">Политика доступа</label>
@@ -892,7 +952,7 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
     <div class="notice" style="margin-bottom:12px">
       <div>
         Для <b>LAN 1.x</b> (пул <code id="dhcpPoolLbl">192.168.1.33–192.168.1.152</code>) привязки пишутся прямо в <code>/etc/dnsmasq.d/lan-dhcp.conf</code> на <code>.107</code> с проверкой <code>dnsmasq --test</code>.
-        Для <b>VLAN 4 · 7.x</b> DHCP пока выдаёт Кинетик (<code>.1</code>) — здесь можно переименовывать устройства и открывать их политику Mihomo.
+        Плоская локальная сеть <b>192.168.1.0/24</b> полностью обслуживается <code>.107</code>.
       </div>
     </div>
 
@@ -912,7 +972,11 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
           <input id="dhName" type="text" placeholder="ApplTV, WIN-10, ТВ зал">
         </div>
       </div>
-      <div class="form-grid" style="grid-template-columns:1fr">
+      <div class="form-grid" style="grid-template-columns:1fr 1fr">
+        <div class="field">
+          <label for="dhDns">Свой DNS (необязательно, по умолчанию 192.168.1.107)</label>
+          <input id="dhDns" type="text" placeholder="пусто = .107 (напр. 1.1.1.1, 8.8.8.8)" class="mono">
+        </div>
         <div class="field">
           <label for="dhNote">Заметка (необязательно)</label>
           <input id="dhNote" type="text" placeholder="комментарий">
@@ -931,8 +995,8 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
       <input id="devFilter" type="text" placeholder="Фильтр: имя, IP, MAC, сегмент…">
       <div class="seg-pills" id="devSegPills">
         <button type="button" class="seg-pill active" data-seg="all">Все</button>
-        <button type="button" class="seg-pill" data-seg="lan1">LAN 1.x</button>
-        <button type="button" class="seg-pill" data-seg="vlan4">VLAN 4 · 7.x</button>
+        <button type="button" class="seg-pill" data-seg="lan">По проводу</button>
+        <button type="button" class="seg-pill" data-seg="wifi">Wi-Fi</button>
         <button type="button" class="seg-pill" data-seg="pinned">Закреплённые</button>
         <button type="button" class="seg-pill" data-seg="online">В сети</button>
       </div>
@@ -941,15 +1005,15 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
 
     <div class="panel">
       <div class="table-wrap">
-        <table class="mob-cards">
+        <table class="mob-cards dev-table">
           <thead>
             <tr>
               <th class="sortable" data-sort-table="devices" data-sort-key="client">Клиент<span class="sort-ind">↕</span></th>
-              <th class="sortable" data-sort-table="devices" data-sort-key="ip">Адрес<span class="sort-ind">↕</span></th>
+              <th class="sortable" data-sort-table="devices" data-sort-key="ip">IP-адрес<span class="sort-ind">↕</span></th>
+              <th class="sortable" data-sort-table="devices" data-sort-key="conn">Подключение<span class="sort-ind">↕</span></th>
               <th class="sortable" data-sort-table="devices" data-sort-key="segment">Сегмент<span class="sort-ind">↕</span></th>
-              <th class="sortable" data-sort-table="devices" data-sort-key="status">Подключение<span class="sort-ind">↕</span></th>
               <th class="sortable" data-sort-table="devices" data-sort-key="policy">Политика<span class="sort-ind">↕</span></th>
-              <th style="text-align:right">Действия</th>
+              <th style="text-align:right" title="Настройки устройства"></th>
             </tr>
           </thead>
           <tbody id="devicesBody">
@@ -1340,7 +1404,7 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
     <div class="help-block">
       <h3>Туннели и пинги</h3>
       <ul class="help-list">
-        <li><b>В резерв</b> — <span>выключает туннель из <code>config.yaml</code>. Не включай одновременно дубликаты активных WG-ключей на другом роутере.</span></li>
+        <li><b>В резерв</b> — <span>выключает туннель из <code>config.yaml</code>. Не включай дубликаты активных WG на Кинетике одновременно (конфликт ключей).</span></li>
         <li><b>Кэш пингов</b> — <span>результаты замера сохраняются на <code>.107</code> до следующего теста и <b>не сбрасываются</b> при переводе туннелей в резерв.</span></li>
         <li><span>Правки вступают в силу только после <b>mihomo -t</b>; при ошибке идёт авто-откат.</span></li>
       </ul>
@@ -1642,10 +1706,40 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
     renderGroups();
   }
 
+  function currentPingUrl() {
+    const pre = $('#pingUrlPreset');
+    const cus = $('#pingUrlCustom');
+    if (!pre) return 'https://www.gstatic.com/generate_204';
+    return pre.value === 'custom' ? (cus?.value || '').trim() : pre.value;
+  }
+
+  function syncPingUrlControls() {
+    const url = (state.settings && state.settings.ping_url) || 'https://www.gstatic.com/generate_204';
+    const pre = $('#pingUrlPreset');
+    const cus = $('#pingUrlCustom');
+    const lbl = $('#pingHostLbl');
+    if (lbl) {
+      try { lbl.textContent = '(' + new URL(url).hostname + ')'; }
+      catch (_) { lbl.textContent = ''; }
+    }
+    if (!pre || !cus) return;
+    const hasOpt = Array.from(pre.options).some(o => o.value === url);
+    if (hasOpt) {
+      pre.value = url;
+      cus.classList.add('hidden');
+      cus.value = '';
+    } else {
+      pre.value = 'custom';
+      cus.classList.remove('hidden');
+      cus.value = url;
+    }
+  }
+
   async function load() {
     try {
       state = await api('/api/state');
       setDirty(false);
+      syncPingUrlControls();
       renderAll();
     } catch (e) {
       if (e.message !== 'auth') toast(e.message, 'err');
@@ -2175,12 +2269,51 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
     }
   });
 
+  $('#pingUrlPreset')?.addEventListener('change', () => {
+    const isCustom = $('#pingUrlPreset').value === 'custom';
+    $('#pingUrlCustom')?.classList.toggle('hidden', !isCustom);
+    if (isCustom) $('#pingUrlCustom')?.focus();
+  });
+
+  $('#btnSavePingUrl')?.addEventListener('click', async () => {
+    const url = currentPingUrl();
+    if (!url) { toast('Укажи URL проверки', 'err'); return; }
+    const btn = $('#btnSavePingUrl');
+    btn.disabled = true;
+    try {
+      const res = await api('/api/settings/save', { method: 'POST', body: { ping_url: url } });
+      toast(res.message || 'URL проверки сохранён', 'ok');
+      await load();
+    } catch (e) {
+      toast(e.message, 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $('#btnReconnectWg')?.addEventListener('click', async () => {
+    const btn = $('#btnReconnectWg');
+    const prevHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.textContent = 'Переподключение…';
+    try {
+      const res = await api('/api/apply', { method: 'POST', body: {} });
+      toast(res.message || 'Туннели переподключены', 'ok');
+      await load();
+    } catch (e) {
+      toast(e.message, 'err');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = prevHtml;
+    }
+  });
+
   $('#btnPingAll').addEventListener('click', async () => {
     const btn = $('#btnPingAll');
     btn.disabled = true;
     btn.textContent = 'Проверка…';
     try {
-      const res = await api('/api/tunnels/ping', { method: 'POST', body: {} });
+      const res = await api('/api/tunnels/ping', { method: 'POST', body: { url: currentPingUrl() } });
       res.results && Object.entries(res.results).forEach(([nm, r]) => {
         const t = state.tunnels.find(x => x.name === nm);
         if (t) {
@@ -2205,7 +2338,7 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
   $('#btnEnableAll').addEventListener('click', async () => {
     const disabledCount = state.tunnels.filter(t => !t.enabled).length;
     if (!disabledCount) { toast('Все туннели уже включены', 'ok'); return; }
-    if (!confirm(`Включить все туннели (${state.tunnels.length})?\n\nВнимание: если среди выключенных есть дубликаты активных WG-ключей на другом роутере, их одновременная работа вызовет конфликт ключей и флаппинг пинга.`)) return;
+    if (!confirm(`Включить все туннели (${state.tunnels.length})?\n\nВнимание: если среди выключенных есть дубликаты активных WG на Кинетике, их одновременная работа вызовет конфликт ключей и флаппинг пинга.`)) return;
     const btn = $('#btnEnableAll');
     btn.disabled = true;
     try {
@@ -2649,11 +2782,72 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
   });
 
   // ===== DEVICES & DHCP TAB =====
-  const PIN_SVG = '<svg class="pin-ico" viewBox="0 0 24 24" aria-label="Закреплён по DHCP"><path d="M16 3l5 5-2 2-2-1-4 4 1 5-2 2-4-4-4 4-1-1 4-4-4-4 2-2 5 1 4-4-1-2 2-2z"/></svg>';
+  const PIN_SVG = '<svg class="pin-ico" viewBox="0 0 24 24" aria-label="Постоянный IP-адрес"><path d="M16 3l5 5-2 2-2-1-4 4 1 5-2 2-4-4-4 4-1-1 4-4-4-4 2-2 5 1 4-4-1-2 2-2z"/></svg>';
+  const GEAR_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+  const COPY_SVG = '<svg class="copy-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+  const LAN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>';
+  const WIFI_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg>';
+  const WG_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>';
+
+  function connBadgeHtml(d) {
+    const t = d.conn_type || 'unknown';
+    const lbl = d.conn_label || '—';
+    const det = d.conn_detail || '';
+    if (t === 'wifi') {
+      return `<span class="dev-conn wifi" title="${esc(det)}">${WIFI_SVG}<span>Wi-Fi</span><span class="dev-conn-sub">mirouter</span></span>`;
+    }
+    if (t === 'lan') {
+      const sub = (d.switch_port && d.switch_port !== 'switch' && d.conn_label !== 'Шлюз')
+        ? `<span class="dev-conn-sub">${esc(d.switch_port)}</span>`
+        : (d.conn_label === 'Шлюз' ? '<span class="dev-conn-sub">ether4</span>' : '');
+      return `<span class="dev-conn lan" title="${esc(det)}">${LAN_SVG}<span>${esc(lbl)}</span>${sub}</span>`;
+    }
+    if (t === 'wg') {
+      return `<span class="dev-conn wg" title="${esc(det)}">${WG_SVG}<span>WG</span></span>`;
+    }
+    return `<span class="muted" title="${esc(det)}">—</span>`;
+  }
   let devData = { devices: [], pool: '', sync_status: { ok: true, count: 0 } };
   let devSegFilter = 'all';
   let devSort = { key: 'client', dir: 'asc' };
   let editingDhcpMac = '';
+  let openDeviceKey = '';
+
+  function devKey(d) {
+    return `${d.ip || ''}|${d.mac || ''}`;
+  }
+
+  async function copyText(text) {
+    const val = String(text || '').trim();
+    if (!val || val === '—') return;
+    let ok = false;
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(val);
+        ok = true;
+      } catch (_) {}
+    }
+    if (!ok) {
+      const ta = document.createElement('textarea');
+      ta.value = val;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
+      ta.remove();
+    }
+    toast(ok ? `Скопировано: ${val}` : `Не удалось скопировать: ${val}`, ok ? 'ok' : 'err');
+  }
+
+  document.addEventListener('click', (e) => {
+    const cp = e.target.closest('[data-copy]');
+    if (!cp) return;
+    e.preventDefault();
+    e.stopPropagation();
+    copyText(cp.dataset.copy);
+  });
 
   function fmtLeaseExp(ts) {
     if (!ts) return '';
@@ -2665,7 +2859,8 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
   }
 
   function connStatusText(d) {
-    if (d.moved_to_vlan4) return '<span class="dev-warn-tag" title="Этот MAC сейчас работает в VLAN 4 · 7.x">переехал в 7.x</span>';
+    if (d.current_ip) return `<span class="dev-warn-tag" title="Устройство пока работает с адресом ${esc(d.current_ip)} до обновления DHCP">сейчас ${esc(d.current_ip)}</span>`;
+    if (d.pending_ip) return `<span class="dev-warn-tag" title="В DHCP уже закреплён адрес ${esc(d.pending_ip)}">→ ${esc(d.pending_ip)}</span>`;
     if (d.online) {
       if (d.conn_state === 'PERMANENT') return 'шлюз (постоянно)';
       const exp = fmtLeaseExp(d.lease_expires);
@@ -2673,6 +2868,132 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
     }
     if (d.pinned) return 'офлайн · закреплён';
     return 'не в сети';
+  }
+
+  function buildTargetOptionsHtml(policy, selected = '') {
+    if (policy === 'group') {
+      return (state.groups || []).map(g => `<option value="${esc(g.name)}"${g.name === selected ? ' selected' : ''}>${esc(g.name)}</option>`).join('');
+    }
+    if (policy === 'tunnel') {
+      const activeT = (state.tunnels || []).filter(t => t.enabled);
+      return activeT.length
+        ? activeT.map(t => `<option value="${esc(t.name)}"${t.name === selected ? ' selected' : ''}>${esc(t.name)}</option>`).join('')
+        : '<option value="">(нет включённых туннелей)</option>';
+    }
+    return '';
+  }
+
+  function renderDeviceDrawer(d) {
+    const savedCl = (state.clients || []).find(c => c.ip === d.ip);
+    const curPol = savedCl ? (savedCl.policy || 'default') : (d.policy || 'default');
+    const curTgt = savedCl ? (savedCl.target || '') : (d.policy_target || '');
+    const curName = d.name || d.hostname || '';
+    const curNote = d.note || (savedCl ? savedCl.note : '') || '';
+    const canPin = Boolean(d.editable_dhcp && d.mac && !d.protected);
+    const showTarget = curPol === 'group' || curPol === 'tunnel';
+    const tgtLabel = curPol === 'group' ? 'Группа маршрутизации' : 'Включённый туннель';
+
+    const fpTitle = [
+      d.os_source ? `Источник: ${d.os_source}` : '',
+      d.vendor_full ? `OUI: ${d.vendor_full}` : '',
+      d.dhcp_vendor_class ? `Opt60: ${d.dhcp_vendor_class}` : '',
+      d.dhcp_req_opts ? `Opt55: ${d.dhcp_req_opts}` : '',
+    ].filter(Boolean).join(' · ');
+
+    return `<tr class="dev-drawer-row" data-drawer-key="${esc(devKey(d))}">
+      <td colspan="6">
+        <div class="dev-drawer">
+          <div class="dev-drawer-head">
+            <div class="dev-drawer-title">
+              <span>${esc(curName || d.ip || d.mac)}</span>
+              <span class="badge ${d.online ? 'badge-ok' : 'badge-idle'}">${d.online ? 'в сети' : 'офлайн'}</span>
+              ${d.device_badge ? `<span class="dev-badge-hint${d.private_mac ? ' priv' : ''}" title="${esc(fpTitle)}">${esc(d.device_badge)}</span>` : ''}
+              ${d.pinned ? '<span class="badge badge-idle">постоянный IP</span>' : ''}
+            </div>
+            <div class="dev-drawer-meta">
+              <span>${connStatusText(d)}</span>
+              <span>${connBadgeHtml(d)}</span>
+              ${d.ip ? `<button type="button" class="copy-chip" data-copy="${esc(d.ip)}" title="Нажми, чтобы скопировать IP">${esc(d.ip)}${COPY_SVG}</button>` : ''}
+              ${d.mac ? `<button type="button" class="copy-chip" data-copy="${esc(d.mac)}" title="Нажми, чтобы скопировать MAC">${esc(d.mac)}${COPY_SVG}</button>` : ''}
+            </div>
+          </div>
+
+          <div class="dev-drawer-grid">
+            <div class="field">
+              <label>Имя клиента</label>
+              <input type="text" data-dd-name value="${esc(curName)}" placeholder="${esc(d.hostname || 'Имя устройства')}"${d.protected ? ' disabled' : ''}>
+            </div>
+
+            <div class="field">
+              <label>Политика доступа (Mihomo)</label>
+              <select data-dd-policy${!d.ip ? ' disabled' : ''}>
+                <option value="default"${curPol === 'default' ? ' selected' : ''}>По общим спискам (по умолчанию)</option>
+                <option value="direct"${curPol === 'direct' ? ' selected' : ''}>Всё напрямую (DIRECT)</option>
+                <option value="group"${curPol === 'group' ? ' selected' : ''}>Всё через выбранную группу</option>
+                <option value="tunnel"${curPol === 'tunnel' ? ' selected' : ''}>Всё через конкретный туннель</option>
+                <option value="reject"${curPol === 'reject' ? ' selected' : ''}>Заблокировать (REJECT)</option>
+              </select>
+            </div>
+
+            <div class="field${showTarget ? '' : ' hidden'}" data-dd-target-wrap style="grid-column:1 / -1">
+              <label data-dd-target-label>${esc(tgtLabel)}</label>
+              <select data-dd-target>${buildTargetOptionsHtml(curPol, curTgt)}</select>
+            </div>
+
+            ${canPin ? `
+              <div style="grid-column:1 / -1">
+                <label class="dev-drawer-check">
+                  <input type="checkbox" data-dd-pinned${d.pinned ? ' checked' : ''}>
+                  <span>Постоянный IP-адрес в LAN 1.x (фиксация за MAC в dnsmasq .107)</span>
+                </label>
+              </div>
+              <div class="field">
+                <label>IP-адрес (192.168.1.2–254)</label>
+                <input type="text" class="mono" data-dd-ip value="${esc(d.ip || '')}"${d.pinned ? '' : ' disabled'}>
+              </div>
+              <div class="field">
+                <label>Свой DNS (необязательно, пусто = .107)</label>
+                <input type="text" class="mono" data-dd-dns value="${esc(d.dns || '')}" placeholder="по умолчанию 192.168.1.107 (напр. 1.1.1.1, 8.8.8.8)"${d.pinned ? '' : ' disabled'}>
+              </div>
+            ` : `
+              <div class="field" style="grid-column:1 / -1">
+                <span class="muted">${d.protected ? 'Адрес 192.168.1.107 закреплён за шлюзом ssrv.' : (d.segment === 'VLAN 4 · 7.x' ? 'Для VLAN 4 · 7.x DHCP выдаёт Кинетик (.1). Здесь можно менять имя и политику Mihomo.' : 'Параметры DHCP для этого сегмента задаются профилем клиента.')}</span>
+              </div>
+            `}
+
+            ${(!d.protected && d.mac && !(d.ip || '').startsWith('192.168.8.')) ? `
+              <div class="field">
+                <label>Подключение (если провод за точкой доступа)</label>
+                <select data-dd-conn>
+                  <option value=""${!d.conn_override ? ' selected' : ''}>Авто (по свитчу / mirouter)</option>
+                  <option value="lan"${d.conn_override === 'lan' ? ' selected' : ''}>По проводу (LAN)</option>
+                  <option value="wifi"${d.conn_override === 'wifi' ? ' selected' : ''}>По Wi-Fi</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Заметка (необязательно)</label>
+                <input type="text" data-dd-note value="${esc(curNote)}" placeholder="комментарий по устройству">
+              </div>
+            ` : `
+              <div class="field" style="grid-column:1 / -1">
+                <label>Заметка (необязательно)</label>
+                <input type="text" data-dd-note value="${esc(curNote)}" placeholder="комментарий по устройству">
+              </div>
+            `}
+          </div>
+
+          <div class="dev-drawer-foot">
+            <div>
+              ${canPin && d.pinned ? '<button class="btn btn-sm btn-danger" type="button" data-dd-unpin>Открепить IP</button>' : ''}
+            </div>
+            <div style="display:flex;gap:8px;margin-left:auto">
+              <button class="btn btn-sm" type="button" data-dd-cancel>Свернуть</button>
+              <button class="btn btn-sm btn-primary" type="button" data-dd-save>Сохранить</button>
+            </div>
+          </div>
+        </div>
+      </td>
+    </tr>`;
   }
 
   function renderDevices() {
@@ -2705,12 +3026,14 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
 
     const q = ($('#devFilter')?.value || '').trim().toLowerCase();
     let list = (devData.devices || []).filter(d => {
+      if (devSegFilter === 'lan' && d.conn_type !== 'lan') return false;
+      if (devSegFilter === 'wifi' && d.conn_type !== 'wifi') return false;
       if (devSegFilter === 'lan1' && d.segment !== 'LAN 1.x') return false;
       if (devSegFilter === 'vlan4' && d.segment !== 'VLAN 4 · 7.x') return false;
       if (devSegFilter === 'pinned' && !d.pinned) return false;
       if (devSegFilter === 'online' && !d.online) return false;
       if (q) {
-        const hay = `${d.name || ''} ${d.hostname || ''} ${d.ip || ''} ${d.mac || ''} ${d.segment || ''} ${d.note || ''}`.toLowerCase();
+        const hay = `${d.name || ''} ${d.hostname || ''} ${d.ip || ''} ${d.mac || ''} ${d.segment || ''} ${d.note || ''} ${d.dns || ''} ${d.device_badge || ''} ${d.vendor || ''} ${d.conn_label || ''} ${d.conn_detail || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -2720,11 +3043,11 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
     list = list.slice().sort((a, b) => {
       const k = devSort.key;
       if (k === 'ip') return ipSortVal(a.ip).localeCompare(ipSortVal(b.ip), 'en', { numeric: true }) * mul;
+      if (k === 'conn') return String(`${a.conn_label || 'я'}:${a.conn_detail || ''}`).localeCompare(String(`${b.conn_label || 'я'}:${b.conn_detail || ''}`), 'ru', { numeric: true }) * mul;
       if (k === 'segment') return String(a.segment).localeCompare(String(b.segment), 'ru') * mul;
-      if (k === 'status') return ((a.online ? 0 : 1) - (b.online ? 0 : 1)) * mul;
       if (k === 'policy') return String(a.policy || 'default').localeCompare(String(b.policy || 'default'), 'ru') * mul;
-      const an = (a.name || a.hostname || a.ip || '').toLowerCase();
-      const bn = (b.name || b.hostname || b.ip || '').toLowerCase();
+      const an = (a.name || a.hostname || a.os_guess || a.ip || '').toLowerCase();
+      const bn = (b.name || b.hostname || b.os_guess || b.ip || '').toLowerCase();
       return an.localeCompare(bn, 'ru', { numeric: true }) * mul;
     });
 
@@ -2734,45 +3057,46 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
     }
 
     body.innerHTML = list.map(d => {
-      const nameTxt = d.name || d.hostname || '—';
-      const subHost = (d.hostname && d.hostname !== nameTxt) ? `<span class="dev-sub">${esc(d.hostname)}</span>` : '';
-      const pinIco = d.pinned ? `<span title="IP закреплён за MAC в dnsmasq .107">${PIN_SVG}</span>` : '';
-      const srcSub = `<span class="dev-sub">${esc(d.dhcp_source || '')}</span>`;
-      const acts = [];
-      if (d.editable_dhcp && d.mac) {
-        if (d.protected) {
-          acts.push('<span class="muted" style="font-size:11.5px;margin-right:6px">шлюз</span>');
-        } else if (d.pinned) {
-          acts.push(`<button class="btn btn-sm" data-dh-edit="${esc(d.mac)}" data-dh-ip="${esc(d.ip)}" data-dh-name="${esc(d.name || '')}" data-dh-note="${esc(d.note || '')}" data-dh-pinned="1">Изменить</button>`);
-          acts.push(`<button class="btn btn-sm btn-danger" data-dh-unpin="${esc(d.mac)}" data-dh-ip="${esc(d.ip)}">Снять</button>`);
-        } else {
-          acts.push(`<button class="btn btn-sm btn-primary" data-dh-edit="${esc(d.mac)}" data-dh-ip="${esc(d.ip)}" data-dh-name="${esc(d.name || d.hostname || '')}" data-dh-note="" data-dh-pinned="0">Закрепить</button>`);
-        }
-      } else if (d.mac) {
-        acts.push(`<button class="btn btn-sm" data-dh-rename="${esc(d.mac)}" data-dh-name="${esc(d.name || d.hostname || '')}">Имя</button>`);
-      }
-      if (d.ip) {
-        acts.push(`<button class="btn btn-sm" data-dh-pol="${esc(d.ip)}" data-dh-pol-name="${esc(d.name || d.hostname || '')}" data-dh-pol-mac="${esc(d.mac || '')}" data-dh-pol-seg="${esc(d.segment || '')}" title="Настроить политику Mihomo">Политика</button>`);
-      }
-      return `<tr class="${d.online ? '' : 'dev-row-off'}">
+      const key = devKey(d);
+      const isOpen = openDeviceKey === key;
+      const nameTxt = d.name || d.hostname || 'Без имени';
+      const nameCls = (d.name || d.hostname) ? '' : ' style="color:var(--muted);font-weight:500"';
+      const pinIco = d.pinned ? `<span title="Постоянный IP закреплён в dnsmasq .107">${PIN_SVG}</span>` : '';
+      const hintTip = [
+        d.os_source ? `Источник: ${d.os_source}` : '',
+        d.vendor_full ? `OUI: ${d.vendor_full}` : '',
+        d.dhcp_req_opts ? `Opt55: ${d.dhcp_req_opts}` : '',
+      ].filter(Boolean).join(' · ');
+      const hintBadge = d.device_badge
+        ? `<span class="dev-badge-hint${d.private_mac ? ' priv' : (d.os_guess === 'Apple' ? ' apple' : '')}" title="${esc(hintTip)}">${esc(d.device_badge)}</span>`
+        : '';
+      const dnsBadge = d.dns ? `<span class="dev-dns-pill" title="Персональный DNS: ${esc(d.dns)}">DNS: ${esc(d.dns)}</span>` : '';
+      const movedTag = d.current_ip
+        ? `<span class="dev-warn-tag" title="Пока работает с ${esc(d.current_ip)} до обновления DHCP">сейчас ${esc(d.current_ip)}</span>`
+        : (d.pending_ip ? `<span class="dev-warn-tag" title="В DHCP уже закреплён ${esc(d.pending_ip)}">→ ${esc(d.pending_ip)}</span>` : '');
+      const ipHtml = d.ip
+        ? `<button type="button" class="copyable dev-ip-line" data-copy="${esc(d.ip)}" title="Нажми, чтобы скопировать IP">${esc(d.ip)}${pinIco}${COPY_SVG}</button>`
+        : '<span class="muted">—</span>';
+
+      const rowHtml = `<tr class="${d.online ? '' : 'dev-row-off'}${isOpen ? ' dev-row-open' : ''}" data-dev-key="${esc(key)}">
         <td>
           <div class="dev-name-wrap">
-            <span class="dev-dot ${d.online ? 'on' : ''}" title="${d.online ? 'В сети' : 'Не в сети'}"></span>
-            <div>
-              <div class="dev-title">${esc(nameTxt)}</div>
-              ${subHost}${d.note ? `<span class="dev-sub">${esc(d.note)}</span>` : ''}
+            <span class="dev-dot ${d.online ? 'on' : ''}" title="${esc(d.online ? 'В сети' : 'Не в сети')}"></span>
+            <div style="min-width:0">
+              <div class="dev-title"${nameCls}>${esc(nameTxt)}${hintBadge}${dnsBadge}${movedTag}</div>
             </div>
           </div>
         </td>
-        <td data-label="Адрес">
-          <div><span class="dev-ip-line">${esc(d.ip || '—')} ${pinIco}</span>
-          <span class="dev-mac">${esc(d.mac || '—')}</span></div>
-        </td>
-        <td data-label="Сегмент"><div><span class="dev-seg">${esc(d.segment)}</span>${srcSub}</div></td>
-        <td data-label="Статус" style="font-size:12.5px;color:var(--muted)">${connStatusText(d)}</td>
+        <td data-label="IP-адрес">${ipHtml}</td>
+        <td data-label="Подключение">${connBadgeHtml(d)}</td>
+        <td data-label="Сегмент"><span class="dev-seg">${esc(d.segment)}</span></td>
         <td data-label="Политика">${policyBadge(d.policy || 'default', d.policy_target || '')}</td>
-        <td class="mob-acts" style="text-align:right;white-space:nowrap"><div style="display:inline-flex;gap:5px;align-items:center">${acts.join('')}</div></td>
+        <td class="mob-acts" style="text-align:right">
+          <button type="button" class="btn btn-icon dev-gear-btn${isOpen ? ' open' : ''}" data-dev-toggle="${esc(key)}" title="Настройки устройства" aria-expanded="${isOpen ? 'true' : 'false'}">${GEAR_SVG}</button>
+        </td>
       </tr>`;
+
+      return isOpen ? rowHtml + renderDeviceDrawer(d) : rowHtml;
     }).join('');
   }
 
@@ -2786,13 +3110,14 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
     }
   }
 
-  function openDhcpForm(mac = '', ip = '', name = '', note = '', isPinned = false) {
+  function openDhcpForm(mac = '', ip = '', name = '', note = '', isPinned = false, dns = '') {
     editingDhcpMac = isPinned ? mac : '';
     $('#dhcpFormTitle').textContent = isPinned ? `Изменить привязку: ${name || mac}` : (mac ? `Закрепить ${name || mac} → ${ip}` : 'Закрепить MAC → IP (LAN 1.x)');
     $('#dhMac').value = mac;
     $('#dhIp').value = ip;
     $('#dhName').value = name;
     $('#dhNote').value = note;
+    $('#dhDns').value = dns;
     $('#btnDhUnpinForm').classList.toggle('hidden', !isPinned);
     $('#dhcpFormPanel').classList.remove('hidden');
     $('#dhcpFormPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -2828,6 +3153,7 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
           mac: $('#dhMac').value.trim(),
           ip: $('#dhIp').value.trim(),
           name: $('#dhName').value.trim(),
+          dns: $('#dhDns').value.trim(),
           note: $('#dhNote').value.trim(),
         },
       });
@@ -2857,43 +3183,168 @@ svg.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;st
       btn.disabled = false;
     }
   });
-  $('#devicesBody')?.addEventListener('click', async (e) => {
-    const ed = e.target.closest('button[data-dh-edit]');
-    if (ed) {
-      openDhcpForm(ed.dataset.dhEdit, ed.dataset.dhIp, ed.dataset.dhName, ed.dataset.dhNote, ed.dataset.dhPinned === '1');
+
+  $('#devicesBody')?.addEventListener('change', (e) => {
+    const drawer = e.target.closest('tr.dev-drawer-row');
+    if (!drawer) return;
+    if (e.target.matches('[data-dd-policy]')) {
+      const pol = e.target.value;
+      const wrap = drawer.querySelector('[data-dd-target-wrap]');
+      const sel = drawer.querySelector('[data-dd-target]');
+      const lbl = drawer.querySelector('[data-dd-target-label]');
+      if (pol === 'group' || pol === 'tunnel') {
+        wrap.classList.remove('hidden');
+        lbl.textContent = pol === 'group' ? 'Группа маршрутизации' : 'Включённый туннель';
+        sel.innerHTML = buildTargetOptionsHtml(pol);
+      } else {
+        wrap.classList.add('hidden');
+        sel.innerHTML = '';
+      }
       return;
     }
-    const un = e.target.closest('button[data-dh-unpin]');
-    if (un) {
-      if (!confirm(`Снять закрепление DHCP для ${un.dataset.dhUnpin} (${un.dataset.dhIp})?`)) return;
-      un.disabled = true;
+    if (e.target.matches('[data-dd-pinned]')) {
+      const on = e.target.checked;
+      const ipEl = drawer.querySelector('[data-dd-ip]');
+      const dnsEl = drawer.querySelector('[data-dd-dns]');
+      if (ipEl) ipEl.disabled = !on;
+      if (dnsEl) dnsEl.disabled = !on;
+    }
+  });
+
+  $('#devicesBody')?.addEventListener('click', async (e) => {
+    const tog = e.target.closest('button[data-dev-toggle]');
+    if (tog) {
+      const key = tog.dataset.devToggle;
+      openDeviceKey = (openDeviceKey === key) ? '' : key;
+      renderDevices();
+      return;
+    }
+
+    const drawer = e.target.closest('tr.dev-drawer-row');
+    if (!drawer) return;
+    const key = drawer.dataset.drawerKey;
+    const d = (devData.devices || []).find(x => devKey(x) === key);
+    if (!d) return;
+
+    if (e.target.closest('[data-dd-cancel]')) {
+      openDeviceKey = '';
+      renderDevices();
+      return;
+    }
+
+    if (e.target.closest('[data-dd-unpin]')) {
+      if (!confirm(`Открепить постоянный IP ${d.ip} от ${d.mac}?`)) return;
+      const btn = e.target.closest('[data-dd-unpin]');
+      btn.disabled = true;
       try {
-        const res = await api('/api/dhcp/unpin', { method: 'POST', body: { mac: un.dataset.dhUnpin, ip: un.dataset.dhIp } });
+        const res = await api('/api/dhcp/unpin', { method: 'POST', body: { mac: d.mac, ip: d.ip } });
         toast(res.message, 'ok');
+        openDeviceKey = '';
         await loadDevices(true);
       } catch (err) {
         toast(err.message, 'err');
       } finally {
-        un.disabled = false;
+        btn.disabled = false;
       }
       return;
     }
-    const rn = e.target.closest('button[data-dh-rename]');
-    if (rn) {
-      const next = prompt(`Название для ${rn.dataset.dhRename}:`, rn.dataset.dhName || '');
-      if (next === null) return;
+
+    if (e.target.closest('[data-dd-save]')) {
+      const btn = e.target.closest('[data-dd-save]');
+      btn.disabled = true;
       try {
-        const res = await api('/api/devices/rename', { method: 'POST', body: { mac: rn.dataset.dhRename, name: next.trim() } });
-        toast(res.message, 'ok');
+        const newName = (drawer.querySelector('[data-dd-name]')?.value || '').trim();
+        const newPolicy = drawer.querySelector('[data-dd-policy]')?.value || 'default';
+        const newTarget = (newPolicy === 'group' || newPolicy === 'tunnel')
+          ? (drawer.querySelector('[data-dd-target]')?.value || '').trim()
+          : '';
+        const newNote = (drawer.querySelector('[data-dd-note]')?.value || '').trim();
+        const connSel = drawer.querySelector('[data-dd-conn]');
+        const newConn = connSel ? String(connSel.value || '') : (d.conn_override || '');
+        const connChanged = Boolean(connSel && newConn !== (d.conn_override || ''));
+        const pinChk = drawer.querySelector('[data-dd-pinned]');
+        const newPinned = pinChk ? pinChk.checked : Boolean(d.pinned);
+        const newIp = (drawer.querySelector('[data-dd-ip]')?.value || d.ip || '').trim();
+        const newDns = (drawer.querySelector('[data-dd-dns]')?.value || '').trim();
+
+        const msgs = [];
+        let reloadCore = false;
+
+        if (d.editable_dhcp && d.mac && !d.protected) {
+          if (newPinned) {
+            const res = await api('/api/dhcp/pin', {
+              method: 'POST',
+              body: {
+                old_mac: d.pinned ? d.mac : '',
+                mac: d.mac,
+                ip: newIp,
+                name: newName,
+                dns: newDns,
+                note: newNote,
+              },
+            });
+            msgs.push(res.message);
+            if (connChanged) {
+              const resC = await api('/api/devices/rename', { method: 'POST', body: { mac: d.mac, conn_override: newConn || 'auto' } });
+              msgs.push(resC.message);
+            }
+          } else {
+            if (d.pinned) {
+              const res = await api('/api/dhcp/unpin', { method: 'POST', body: { mac: d.mac, ip: d.ip } });
+              msgs.push(res.message);
+            }
+            if (newName !== (d.name || '') || connChanged) {
+              const payload = { mac: d.mac, name: newName };
+              if (connChanged) payload.conn_override = newConn || 'auto';
+              const res = await api('/api/devices/rename', { method: 'POST', body: payload });
+              msgs.push(res.message);
+            }
+          }
+        } else if (d.mac && !d.protected && (newName !== (d.name || '') || connChanged)) {
+          const payload = { mac: d.mac, name: newName };
+          if (connChanged) payload.conn_override = newConn || 'auto';
+          const res = await api('/api/devices/rename', { method: 'POST', body: payload });
+          msgs.push(res.message);
+        }
+
+        const effectiveIp = (d.editable_dhcp && newPinned && !d.protected) ? newIp : d.ip;
+        const savedCl = (state.clients || []).find(c => c.ip === d.ip || c.ip === effectiveIp);
+        const oldPol = savedCl ? (savedCl.policy || 'default') : 'default';
+        const oldTgt = savedCl ? (savedCl.target || '') : '';
+        const oldClName = savedCl ? (savedCl.name || '') : '';
+        const oldClNote = savedCl ? (savedCl.note || '') : '';
+
+        if (effectiveIp && (newPolicy !== oldPol || newTarget !== oldTgt || (savedCl && (newName !== oldClName || newNote !== oldClNote)) || (newPolicy !== 'default' && !savedCl))) {
+          if (newPolicy === 'default' && savedCl) {
+            const res = await api('/api/clients/delete', { method: 'POST', body: { ip: savedCl.ip } });
+            msgs.push(res.message);
+            reloadCore = true;
+          } else if (newPolicy !== 'default' || savedCl) {
+            const res = await api('/api/clients/save', {
+              method: 'POST',
+              body: {
+                old_ip: savedCl ? savedCl.ip : '',
+                ip: effectiveIp,
+                name: newName,
+                policy: newPolicy,
+                target: newTarget,
+                note: newNote,
+              },
+            });
+            msgs.push(res.message);
+            reloadCore = true;
+          }
+        }
+
+        toast(msgs.length ? msgs[msgs.length - 1] : 'Изменений нет', 'ok');
+        openDeviceKey = '';
+        if (reloadCore) await load();
         await loadDevices(true);
       } catch (err) {
         toast(err.message, 'err');
+      } finally {
+        btn.disabled = false;
       }
-      return;
-    }
-    const pol = e.target.closest('button[data-dh-pol]');
-    if (pol) {
-      openPolicyModal(pol.dataset.dhPol, pol.dataset.dhPolName || '', pol.dataset.dhPolMac || '', pol.dataset.dhPolSeg || '');
     }
   });
 

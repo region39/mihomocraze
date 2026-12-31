@@ -437,6 +437,9 @@ tr.dev-drawer-row>td{padding:0 12px 12px;background:#f4faf7;border-bottom:1px so
 .of-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .of-acts{display:flex;gap:6px;flex-wrap:wrap}
 .of-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.of-input-row{display:flex;gap:6px;align-items:stretch}
+.of-input-row input{flex:1;min-width:0}
+.of-hint{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.35}
 .of-err{margin-top:8px;color:var(--danger);font-size:12.5px}
 </style>
 </head>
@@ -471,7 +474,7 @@ tr.dev-drawer-row>td{padding:0 12px 12px;background:#f4faf7;border-bottom:1px so
   <div class="layout">
   <nav class="tabs side-nav" role="tablist" aria-label="Разделы панели">
     <button class="tab active" type="button" role="tab" data-tab="tunnels" title="Туннели WireGuard и AmneziaWG: загрузка .conf, пинг, активные/резерв, пакетное обновление"><span class="tab-lbl"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg><span>Туннели WG / AWG</span></span><span class="tab-count" id="cntTunnels">0</span></button>
-    <button class="tab" type="button" role="tab" data-tab="openflux" title="Серверы OpenFlux: подключение VPS по SSH, управление каналами (Яндекс.Доска/Документ/Mail.ru), генерация ссылок openflux:// и QR"><span class="tab-lbl"><svg class="ico" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5Z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg><span>OpenFlux</span></span><span class="tab-count" id="cntOpenflux">0</span></button>
+    <button class="tab" type="button" role="tab" data-tab="openflux" title="Серверы OpenFlux: подключение VPS по SSH, управление каналами (Яндекс.Доска, Документ, Телемост, Mail.ru, cups.online, Avito Code), ссылки openflux:// и QR"><span class="tab-lbl"><svg class="ico" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5Z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg><span>OpenFlux</span></span><span class="tab-count" id="cntOpenflux">0</span></button>
     <button class="tab" type="button" role="tab" data-tab="groups" title="Группы и маршруты: приоритет правил, списки доменов и подсетей, MATCH"><span class="tab-lbl"><svg class="ico" viewBox="0 0 24 24"><path d="M3 6h7l2 3h9v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Группы и маршруты</span></span><span class="tab-count" id="cntGroups">0</span></button>
     <button class="tab" type="button" role="tab" data-tab="clients" title="Клиенты и живой трафик: активные соединения, персональные политики по IP"><span class="tab-lbl"><svg class="ico" viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span>Клиенты и трафик</span></span><span class="tab-count" id="cntClients">0</span></button>
     <button class="tab" type="button" role="tab" data-tab="devices" title="Устройства и DHCP: карточки устройств, фиксации MAC → IP в dnsmasq"><span class="tab-lbl"><svg class="ico" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span>Устройства и DHCP</span></span><span class="tab-count" id="cntDevices">0</span></button>
@@ -4395,9 +4398,90 @@ document.getElementById('dnsImportFile')?.addEventListener('change', (ev) => {
     }
   }
 
+  const OF_TR_LABELS = {
+    boards: 'Яндекс.Доска',
+    vyandex: 'Яндекс.Документ (Volga)',
+    yandex: 'Яндекс.Документ (WS)',
+    mailru: 'Mail.ru Документ',
+    telemost: 'Телемост (SOCKS5)',
+    cupsonline: 'cups.online',
+    avito: 'Avito Code',
+    direct: 'Direct',
+  };
+
+  function decodeRoomsCount(val) {
+    const s = String(val || '').trim();
+    if (!/^[A-Za-z0-9_-]{8,4096}$/.test(s)) return 0;
+    try {
+      let b64 = s.replace(/-/g, '+').replace(/_/g, '/');
+      while (b64.length % 4) b64 += '=';
+      const obj = JSON.parse(atob(b64));
+      if (Array.isArray(obj)) return obj.length;
+      if (obj && Array.isArray(obj.rooms)) return obj.rooms.length;
+    } catch (_) {}
+    return 0;
+  }
+
   function renderTransportsHtml(transports) {
-    if (!transports || !transports.length) return '<span class="muted">только direct (добавь Яндекс.Доску/Документ)</span>';
-    return transports.map(t => `<span class="badge badge-idle" title="${esc(t.url || '')}">${esc(t.type)}</span>`).join(' ');
+    if (!transports || !transports.length) return '<span class="muted">только direct (добавь белый носитель)</span>';
+    return transports.map(t => {
+      const label = OF_TR_LABELS[t.type] || t.type;
+      const rc = (t.type === 'cupsonline' || t.type === 'avito') ? decodeRoomsCount(t.url) : 0;
+      const text = rc ? `${label} (${rc} комн.)` : label;
+      const title = rc ? `${label}: ${rc} комнат` : (t.url || '');
+      return `<span class="badge badge-idle" title="${esc(title)}">${esc(text)}</span>`;
+    }).join(' ');
+  }
+
+  function renderTransportFieldsHtml(trMap = {}) {
+    return `
+      <div class="field">
+        <label>Яндекс.Доска (boards)</label>
+        <input type="text" data-of-tr="boards" value="${esc(trMap.boards || '')}" placeholder="https://boards.yandex.ru/whiteboard/?hash=...">
+      </div>
+      <div class="field">
+        <label>Яндекс.Документ Volga (vyandex)</label>
+        <input type="text" data-of-tr="vyandex" value="${esc(trMap.vyandex || '')}" placeholder="https://docs.yandex.ru/edit/d/...">
+      </div>
+      <div class="field">
+        <label>Яндекс.Документ WS (yandex)</label>
+        <input type="text" data-of-tr="yandex" value="${esc(trMap.yandex || '')}" placeholder="https://docs.yandex.ru/edit/d/... или /i/...">
+      </div>
+      <div class="field">
+        <label>Mail.ru документ (mailru)</label>
+        <input type="text" data-of-tr="mailru" value="${esc(trMap.mailru || '')}" placeholder="https://cloud.mail.ru/public/...">
+      </div>
+      <div class="field">
+        <label>Яндекс.Телемост (telemost)</label>
+        <input type="text" data-of-tr="telemost" value="${esc(trMap.telemost || '')}" placeholder="https://telemost.yandex.ru/j/...">
+        <div class="of-hint">Только SOCKS5 (.107 / ПК); на iOS/Android в режиме TUN не работает</div>
+      </div>
+      <div class="field">
+        <label>cups.online (cupsonline)</label>
+        <div class="of-input-row">
+          <input type="text" data-of-tr="cupsonline" value="${esc(trMap.cupsonline || '')}" placeholder="packed-строка или UUID комнат">
+          <button class="btn btn-sm" type="button" data-of-act="gen-rooms" data-carrier="cupsonline" title="Автоматически создать 8 комнат cups.online">Создать</button>
+        </div>
+        <div class="of-hint">Анонимно: нажми «Создать» или вставь ссылки ?room=...</div>
+      </div>
+      <div class="field">
+        <label>Avito Code (avito)</label>
+        <div class="of-input-row">
+          <input type="text" data-of-tr="avito" value="${esc(trMap.avito || '')}" placeholder="packed-строка или ссылки/ID комнат">
+          <button class="btn btn-sm" type="button" data-of-act="gen-rooms" data-carrier="avito" title="Создать комнаты code.avito.ru (потребуются cookies Avito)">Создать</button>
+        </div>
+        <div class="of-hint">Для генерации нужны cookies с code.avito.ru или готовые ID</div>
+      </div>
+    `;
+  }
+
+  function collectTransportsFromBox(box) {
+    const out = {};
+    if (!box) return out;
+    box.querySelectorAll('[data-of-tr]').forEach(el => {
+      out[el.dataset.ofTr] = el.value.trim();
+    });
+    return out;
   }
 
   function renderOpenflux() {
@@ -4437,10 +4521,7 @@ document.getElementById('dnsImportFile')?.addEventListener('change', (ev) => {
               </div>
               <div class="of-subform hidden" data-of-trbox="${esc(s.id + ':' + c.channel)}">
                 <div class="of-grid">
-                  <div class="field"><label>Яндекс.Доска (boards)</label><input type="text" data-tr-boards value="${esc(trMap.boards || '')}" placeholder="https://boards.yandex.ru/whiteboard/?hash=..."></div>
-                  <div class="field"><label>Яндекс.Документ (vyandex)</label><input type="text" data-tr-vyandex value="${esc(trMap.vyandex || '')}" placeholder="https://docs.yandex.ru/edit/d/..."></div>
-                  <div class="field"><label>Mail.ru документ (mailru)</label><input type="text" data-tr-mailru value="${esc(trMap.mailru || '')}" placeholder="https://cloud.mail.ru/public/..."></div>
-                  <div class="field"><label>Телемост (telemost)</label><input type="text" data-tr-telemost value="${esc(trMap.telemost || '')}" placeholder="https://telemost.yandex.ru/j/..."></div>
+                  ${renderTransportFieldsHtml(trMap)}
                 </div>
                 <div class="form-foot">
                   <span class="muted">Обновит канал на VPS и локальный клиент</span>
@@ -4462,8 +4543,7 @@ document.getElementById('dnsImportFile')?.addEventListener('change', (ev) => {
                   <div class="field"><label>Имя канала (a-z, 0-9, -)</label><input type="text" data-nc-name placeholder="mobile"></div>
                   <div class="field"><label>Порт direct (пусто = авто)</label><input type="number" data-nc-port placeholder="авто (8446+)"></div>
                   <div class="field"><label>Режим exit</label><select data-nc-mode><option value="l4" selected>l4 (gVisor, безопасно)</option><option value="l3">l3 (raw SNAT)</option></select></div>
-                  <div class="field"><label>Яндекс.Доска (boards)</label><input type="text" data-nc-boards placeholder="https://boards.yandex.ru/whiteboard/?hash=..."></div>
-                  <div class="field"><label>Яндекс.Документ (vyandex)</label><input type="text" data-nc-vyandex placeholder="https://docs.yandex.ru/edit/d/..."></div>
+                  ${renderTransportFieldsHtml({})}
                 </div>
                 <div class="form-foot">
                   <span class="muted">Создаст отдельный порт, ключ и сервис на VPS</span>
@@ -4628,16 +4708,35 @@ document.getElementById('dnsImportFile')?.addEventListener('change', (ev) => {
         if (box) box.classList.toggle('hidden', act === 'cancel-tr');
         return;
       }
+      if (act === 'gen-rooms') {
+        const carrier = btn.dataset.carrier || '';
+        const box = btn.closest('.of-subform');
+        const inp = box?.querySelector(`[data-of-tr="${CSS.escape(carrier)}"]`);
+        if (!inp) return;
+        let cookies = '';
+        if (carrier === 'avito') {
+          const entered = prompt('Вставь строку Cookie авторизованной сессии с code.avito.ru (из DevTools → Request Headers → Cookie).\nЕсли уже есть готовые ID или ссылки на комнаты — нажми Отмена и вставь их прямо в поле:', '');
+          if (entered === null) return;
+          cookies = entered.trim();
+        }
+        const origTxt = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = '…';
+        try {
+          const res = await ofApi('/api/openflux/rooms/create', { carrier, count: 8, cookies });
+          inp.value = res.rooms || '';
+          ofToast(`${OF_TR_LABELS[carrier] || carrier}: создано комнат: ${res.count || 0}`, 'ok');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = origTxt;
+        }
+        return;
+      }
       if (act === 'save-tr') {
         const box = document.querySelector(`[data-of-trbox="${CSS.escape(sid + ':' + ch)}"]`);
         if (!box) return;
         btn.disabled = true;
-        const transports = {
-          boards: box.querySelector('[data-tr-boards]')?.value.trim() || '',
-          vyandex: box.querySelector('[data-tr-vyandex]')?.value.trim() || '',
-          mailru: box.querySelector('[data-tr-mailru]')?.value.trim() || '',
-          telemost: box.querySelector('[data-tr-telemost]')?.value.trim() || '',
-        };
+        const transports = collectTransportsFromBox(box);
         const res = await ofApi('/api/openflux/vps/transports', { server_id: sid, channel: ch, transports });
         ofState.scans[sid] = res;
         ofToast('Носители обновлены' + (res.synced_locals?.length ? ', локальный клиент синхронизирован' : ''), 'ok');
@@ -4658,10 +4757,7 @@ document.getElementById('dnsImportFile')?.addEventListener('change', (ev) => {
           channel: box.querySelector('[data-nc-name]')?.value.trim() || '',
           port: box.querySelector('[data-nc-port]')?.value.trim() || null,
           mode: box.querySelector('[data-nc-mode]')?.value || 'l4',
-          transports: {
-            boards: box.querySelector('[data-nc-boards]')?.value.trim() || '',
-            vyandex: box.querySelector('[data-nc-vyandex]')?.value.trim() || '',
-          },
+          transports: collectTransportsFromBox(box),
         });
         ofState.scans[sid] = res;
         ofToast('Канал создан на VPS', 'ok');

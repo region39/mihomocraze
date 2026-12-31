@@ -3317,6 +3317,11 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(200, res)
                 return
 
+            if path == "/api/openflux/rooms/create":
+                res = wan_helper_call({"action": "of_rooms_create", **body}, timeout=45)
+                self._json(200, res)
+                return
+
             if path == "/api/dhcp/pin":
                 mac = normalize_mac(body.get("mac") or "")
                 old_mac_raw = str(body.get("old_mac") or "").strip()

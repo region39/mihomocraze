@@ -1,7 +1,7 @@
 # MihomoCraze
 
 [![GitHub](https://img.shields.io/badge/GitHub-region39%2Fmihomocraze-181717?logo=github)](https://github.com/region39/mihomocraze)
-[![Release](https://img.shields.io/badge/Release-v1.1.0-2563eb)](https://github.com/region39/mihomocraze/releases/tag/v1.1.0)
+[![Release](https://img.shields.io/badge/Release-v1.1.1-2563eb)](https://github.com/region39/mihomocraze/releases/tag/v1.1.1)
 [![Core](https://img.shields.io/badge/Core-MetaCubeX%2Fmihomo-0e6f86)](https://github.com/MetaCubeX/mihomo)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0ca678.svg)](LICENSE)
 
@@ -61,7 +61,7 @@
 
 ### 6. Вкладка «OpenFlux»: управление VPS по SSH, `openflux://` + QR и `SOCKS5`-ноды
 - **Поддержка `type: "socks5"` в Mihomo:** локальные клиенты (`openflux-client@<имя>` на `127.0.0.1:1080+`) подключаются в `tunnels.json`, отображаются в таблице туннелей с живым пингом, выводятся в **«Политика доступа (Mihomo)»** и переводятся в резерв с остановкой клиентского юнита (чтобы не занимать слот единственного активного клиента на канале VPS).
-- **Оркестрация VPS по SSH из веб-панели** (`/opt/mihomo-panel/openflux_helper.py` через `wan_helper.py`): добавление VPS (по SSH-ключу шлюза или через разовый bootstrap-пароль без сохранения), сканирование уже поднятых каналов (`node-install.sh list` / `show`), создание новых каналов на VPS (`apply`), редактирование носителей (`Яндекс.Доска`, `Яндекс.Документ`, `Mail.ru`, `Телемост` через `set-transports`) с автосинхронизацией локального клиента.
+- **Оркестрация VPS по SSH из веб-панели** (`/opt/mihomo-panel/openflux_helper.py` через `wan_helper.py`): добавление VPS (по SSH-ключу шлюза или через разовый bootstrap-пароль без сохранения), сканирование уже поднятых каналов (`node-install.sh list` / `show`), создание новых каналов на VPS (`apply`), редактирование и подбор всех поддерживаемых носителей (`Яндекс.Доска`, `Яндекс.Документ Volga / WS`, `Mail.ru Документ`, `Телемост` для SOCKS5, `cups.online` со встроенным анонимным генератором комнат, `Avito Code`) через `set-transports` с автосинхронизацией локального клиента.
 - **Генератор ссылок `openflux://` и оффлайн QR:** встроенный вызов `openflux --make-link` + генерация SVG QR-кода локально через `qrencode` (секреты не покидают LAN), а также ручной импорт сторонних ссылок `openflux://v1/...`.
 - **Динамические сеты `nftables`:** `openflux_ssh` и `openflux_direct` обновляются через `nft add/flush element` без `systemctl reload nftables` и без перезапуска Docker.
 

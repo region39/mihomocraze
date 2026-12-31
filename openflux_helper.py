@@ -1,7 +1,9 @@
 """OpenFlux VPS & local client orchestration helper for mihomo-panel (runs as root via wan_helper)."""
 from __future__ import annotations
 
+import base64
 import grp
+import http.cookiejar
 import ipaddress
 import json
 import os
@@ -12,6 +14,8 @@ import subprocess
 import tempfile
 import threading
 import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 OF_BIN = Path("/usr/local/bin/openflux")
@@ -441,7 +445,16 @@ def local_install_parsed(name: str, parsed: dict, enable: bool = True) -> dict:
         _run(["systemctl", "stop", unit], timeout=10)
 
     info = parse_local_node(ndir)
-    parts = ([f"direct :{direct_dial.rsplit(':', 1)[1]}"] if direct_dial else []) + carrier_names
+    parts = ([f"direct :{direct_dial.rsplit(':', 1)[1]}"] if direct_dial else [])
+    for cname in carrier_names:
+        if cname == "cupsonline":
+            cnt = _unpack_rooms_count(next((t["url"] for t in info.get("transports") or [] if t.get("type") == "cupsonline"), ""))
+            parts.append(f"cups.online ({cnt})" if cnt else "cups.online")
+        elif cname == "avito":
+            cnt = _unpack_rooms_count(next((t["url"] for t in info.get("transports") or [] if t.get("type") == "avito"), ""))
+            parts.append(f"Avito ({cnt})" if cnt else "Avito")
+        else:
+            parts.append(cname)
     info["note"] = "OpenFlux (" + (" + ".join(parts) if parts else "custom") + ")"
     return info
 
@@ -504,13 +517,165 @@ def _sync_local_matching_channel(host: str, cport: int, link: str) -> list[str]:
     return updated
 
 
+_UUID_RE = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+_CUPS_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36"
+_AVITO_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:155.0) Gecko/20100101 Firefox/155.0"
+_CUPS_ROOM_RE = re.compile(r'data-room="\{&quot;uuid&quot;:\s*&quot;([0-9a-f-]{36})&quot;')
+
+
+def _pack_rooms_v2(room_ids: list[str]) -> str:
+    raw = json.dumps({"v": 2, "rooms": room_ids}, separators=(",", ":")).encode("utf-8")
+    return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+
+
+def _unpack_rooms_count(packed: str) -> int | None:
+    s = (packed or "").strip()
+    if not re.match(r"^[A-Za-z0-9_-]{8,4096}$", s):
+        return None
+    pad = "=" * ((4 - len(s) % 4) % 4)
+    try:
+        obj = json.loads(base64.urlsafe_b64decode((s + pad).encode("ascii")).decode("utf-8"))
+    except Exception:
+        return None
+    if isinstance(obj, list) and obj:
+        return len(obj)
+    if isinstance(obj, dict) and isinstance(obj.get("rooms"), list) and obj["rooms"]:
+        return len(obj["rooms"])
+    return None
+
+
+def _normalize_rooms_value(carrier: str, raw: str) -> str:
+    s = (raw or "").strip()
+    if not s:
+        return ""
+    if _unpack_rooms_count(s):
+        return s
+    if "rooms=" in s:
+        m = re.search(r"[?&]rooms=([A-Za-z0-9_-]{8,4096})", s)
+        if m and _unpack_rooms_count(m.group(1)):
+            return m.group(1)
+    if carrier == "cupsonline":
+        ids = list(dict.fromkeys(_UUID_RE.findall(s)))
+        if not ids:
+            raise ValueError("cups.online: вставь packed-строку, ссылки с ?room=... или UUID комнат (или нажми «Создать»)")
+        return _pack_rooms_v2(ids)
+    # avito: accept comma/space/newline separated room URLs or room IDs
+    tokens = [t.strip() for t in re.split(r"[\s,;]+", s) if t.strip()]
+    ids = []
+    for tok in tokens:
+        if tok.startswith("http"):
+            part = tok.rstrip("/").rsplit("/", 1)[-1].split("?", 1)[0]
+            if re.match(r"^[A-Za-z0-9_-]{6,64}$", part):
+                ids.append(part)
+        elif re.match(r"^[A-Za-z0-9_-]{6,64}$", tok):
+            ids.append(tok)
+    ids = list(dict.fromkeys(ids))
+    if len(ids) < 2:
+        raise ValueError("Avito Code: нужна packed-строка или минимум 2 ID/ссылки комнат (tx+rx)")
+    return _pack_rooms_v2(ids)
+
+
+def _normalize_transport_url(carrier: str, raw: str) -> str:
+    val = (raw or "").strip()
+    if not val:
+        return ""
+    if "\n" in val or "\r" in val:
+        if carrier not in ("cupsonline", "avito"):
+            raise ValueError(f"Некорректное значение транспорта {carrier}")
+    if carrier == "mailru" and not val.startswith("http") and re.match(r"^[A-Za-z0-9_-]{2,64}/[A-Za-z0-9_-]{2,128}$", val):
+        return f"https://cloud.mail.ru/public/{val}"
+    if carrier in ("cupsonline", "avito"):
+        return _normalize_rooms_value(carrier, val)
+    return val
+
+
+def create_cups_rooms(count: int = 8) -> str:
+    n = min(max(int(count or 8), 1), 16)
+    ids: list[str] = []
+    last_err = ""
+    for i in range(n):
+        opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+        req = urllib.request.Request(
+            "https://interview.cups.online/live-coding/",
+            headers={
+                "User-Agent": _CUPS_UA,
+                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                "Accept-Language": "ru-RU,ru;q=0.9",
+            },
+        )
+        try:
+            with opener.open(req, timeout=15) as resp:
+                html = resp.read().decode("utf-8", errors="replace")
+            m = _CUPS_ROOM_RE.search(html)
+            if m:
+                ids.append(m.group(1))
+            else:
+                last_err = "на странице cups.online не найден uuid комнаты"
+        except urllib.error.HTTPError as e:
+            last_err = f"HTTP {e.code}"
+            if e.code in (403, 429) and not ids:
+                raise RuntimeError("cups.online временно ограничил создание комнат (403/429), попробуй позже")
+            if e.code in (403, 429):
+                break
+        except Exception as e:
+            last_err = str(e)
+        if i < n - 1:
+            time.sleep(0.45)
+    ids = list(dict.fromkeys(ids))
+    if not ids:
+        raise RuntimeError(f"Не удалось создать комнаты cups.online: {last_err or 'неизвестная ошибка'}")
+    return _pack_rooms_v2(ids)
+
+
+def create_avito_rooms(count: int = 8, cookies: str = "") -> str:
+    pairs = min(max(int(count or 8), 1), 12)
+    total = pairs * 2
+    ids: list[str] = []
+    last_err = ""
+    ck = (cookies or "").strip()
+    for i in range(total):
+        headers = {
+            "User-Agent": _AVITO_UA,
+            "Origin": "https://code.avito.ru",
+            "Referer": "https://code.avito.ru/",
+        }
+        if ck:
+            headers["Cookie"] = ck
+        req = urllib.request.Request("https://code.avito.ru/web/1/code/room", data=b"", headers=headers, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                data = json.loads(resp.read().decode("utf-8", errors="replace"))
+            rid = str(((data.get("room") or {}).get("id")) or "").strip()
+            if rid:
+                ids.append(rid)
+            else:
+                last_err = "пустой id комнаты"
+        except urllib.error.HTTPError as e:
+            body_e = e.read().decode("utf-8", errors="replace")[:200]
+            last_err = f"HTTP {e.code}: {body_e}"
+            if e.code in (401, 403) and "AUTH_REQUIRED" in body_e and len(ids) < 2:
+                raise ValueError("Avito Code требует авторизованные cookies с code.avito.ru (вставь строку Cookie из браузера или готовые ID комнат)")
+            if e.code in (401, 403, 429) and len(ids) >= 2:
+                break
+            if not ids:
+                raise RuntimeError(f"Avito Code вернул {last_err}")
+        except Exception as e:
+            last_err = str(e)
+            if len(ids) >= 2:
+                break
+        if i < total - 1:
+            time.sleep(0.3)
+    ids = list(dict.fromkeys(ids))
+    if len(ids) < 2:
+        raise RuntimeError(f"Не удалось создать пару комнат Avito Code: {last_err or 'неизвестная ошибка'}")
+    return _pack_rooms_v2(ids)
+
+
 def _build_transports_cfg(transports: dict) -> list[str]:
     lines = []
     for k in ("boards", "vyandex", "yandex", "mailru", "telemost", "avito", "cupsonline"):
-        val = str((transports or {}).get(k) or "").strip()
+        val = _normalize_transport_url(k, str((transports or {}).get(k) or ""))
         if val:
-            if "\n" in val or "\r" in val:
-                raise ValueError(f"Некорректное значение транспорта {k}")
             lines.append(f"{k}={val}")
     return lines
 
@@ -683,5 +848,17 @@ def handle_openflux(action: str, req: dict, lock: threading.Lock) -> dict | None
         if rc != 0:
             raise RuntimeError(f"qrencode error: {err}")
         return {"ok": True, "svg": out}
+
+    if action == "of_rooms_create":
+        carrier = str(req.get("carrier") or "").strip().lower()
+        count = int(req.get("count") or 8)
+        cookies = str(req.get("cookies") or "").strip()
+        if carrier == "cupsonline":
+            packed = create_cups_rooms(count)
+        elif carrier == "avito":
+            packed = create_avito_rooms(count, cookies)
+        else:
+            raise ValueError(f"Генерация комнат поддерживается только для cupsonline и avito (получено: {carrier!r})")
+        return {"ok": True, "carrier": carrier, "rooms": packed, "count": _unpack_rooms_count(packed) or 0}
 
     return None

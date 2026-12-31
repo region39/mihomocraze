@@ -1368,7 +1368,7 @@ def serve() -> None:
 
 def _handle_conn(conn: socket.socket) -> None:
     try:
-        conn.settimeout(60)
+        conn.settimeout(130)
         data = b""
         while b"\n" not in data and len(data) < 1_000_000:
             chunk = conn.recv(65536)

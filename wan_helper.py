@@ -23,6 +23,8 @@ import time
 import traceback
 from pathlib import Path
 
+import openflux_helper
+
 SOCK_PATH = Path(os.environ.get("MC_WAN_HELPER_SOCKET", "/var/lib/mihomo/wan-helper.sock"))
 PEERS_PATH = Path(os.environ.get("MC_PPP_PEERS", "/etc/ppp/peers/rt"))
 CHAP_PATH = Path(os.environ.get("MC_PPP_CHAP_SECRETS", "/etc/ppp/chap-secrets"))
@@ -1292,6 +1294,10 @@ def save_dns_config(body: dict) -> dict:
 
 def handle(req: dict) -> dict:
     action = str(req.get("action") or "")
+    if action.startswith("of_"):
+        res = openflux_helper.handle_openflux(action, req, EXTRA_LOCK)
+        if res is not None:
+            return res
     if action == "get_config":
         include_pw = bool(req.get("include_password", False))
         return {"ok": True, "config": get_config(include_pw)}

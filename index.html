@@ -423,6 +423,21 @@ tr.dev-drawer-row>td{padding:0 12px 12px;background:#f4faf7;border-bottom:1px so
   .toast{left:12px;right:12px;bottom:12px;max-width:none}
 }
 
+/* OpenFlux tab layout */
+.of-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;margin-bottom:14px}
+.of-card h3{margin:0 0 6px;font-size:15px;font-weight:700;color:var(--ink)}
+.of-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.of-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 14px;align-items:end;margin-bottom:12px}
+.of-srv-card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:12px;background:var(--surface-sub)}
+.of-srv-card:last-child{margin-bottom:0}
+.of-ch-card{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-top:10px;background:var(--surface)}
+.of-loc-card{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:10px;background:var(--surface-sub);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.of-loc-card:last-child{margin-bottom:0}
+.of-subform{margin-top:12px;padding:14px;border:1px solid var(--line-soft);border-radius:8px;background:var(--surface-sub)}
+.of-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.of-acts{display:flex;gap:6px;flex-wrap:wrap}
+.of-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.of-err{margin-top:8px;color:var(--danger);font-size:12.5px}
 </style>
 </head>
 <body>
@@ -456,6 +471,7 @@ tr.dev-drawer-row>td{padding:0 12px 12px;background:#f4faf7;border-bottom:1px so
   <div class="layout">
   <nav class="tabs side-nav" role="tablist" aria-label="Разделы панели">
     <button class="tab active" type="button" role="tab" data-tab="tunnels" title="Туннели WireGuard и AmneziaWG: загрузка .conf, пинг, активные/резерв, пакетное обновление"><span class="tab-lbl"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg><span>Туннели WG / AWG</span></span><span class="tab-count" id="cntTunnels">0</span></button>
+    <button class="tab" type="button" role="tab" data-tab="openflux" title="Серверы OpenFlux: подключение VPS по SSH, управление каналами (Яндекс.Доска/Документ/Mail.ru), генерация ссылок openflux:// и QR"><span class="tab-lbl"><svg class="ico" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5Z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg><span>OpenFlux</span></span><span class="tab-count" id="cntOpenflux">0</span></button>
     <button class="tab" type="button" role="tab" data-tab="groups" title="Группы и маршруты: приоритет правил, списки доменов и подсетей, MATCH"><span class="tab-lbl"><svg class="ico" viewBox="0 0 24 24"><path d="M3 6h7l2 3h9v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Группы и маршруты</span></span><span class="tab-count" id="cntGroups">0</span></button>
     <button class="tab" type="button" role="tab" data-tab="clients" title="Клиенты и живой трафик: активные соединения, персональные политики по IP"><span class="tab-lbl"><svg class="ico" viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span>Клиенты и трафик</span></span><span class="tab-count" id="cntClients">0</span></button>
     <button class="tab" type="button" role="tab" data-tab="devices" title="Устройства и DHCP: карточки устройств, фиксации MAC → IP в dnsmasq"><span class="tab-lbl"><svg class="ico" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span>Устройства и DHCP</span></span><span class="tab-count" id="cntDevices">0</span></button>
@@ -1129,9 +1145,9 @@ tr.dev-drawer-row>td{padding:0 12px 12px;background:#f4faf7;border-bottom:1px so
       </div>
 
       <div class="wan-group">
-        <h3 title="Физический интерфейс WAN (USB 2.5GbE enx00e03a881479): MAC, имя устройства, скорость линка и MTU. Данные берутся из системы и не редактируются">
+        <h3 title="Физический интерфейс WAN (основной WAN-порт): MAC, имя устройства, скорость линка и MTU. Данные берутся из системы и не редактируются">
           Требования провайдера
-          <span class="tip" title="Физический интерфейс WAN (USB 2.5GbE enx00e03a881479): MAC, имя устройства, скорость линка и MTU. Данные берутся из системы и не редактируются">?</span>
+          <span class="tip" title="Физический интерфейс WAN (основной WAN-порт): MAC, имя устройства, скорость линка и MTU. Данные берутся из системы и не редактируются">?</span>
         </h3>
         <div class="wan-fields">
           <div class="field">
@@ -1403,6 +1419,81 @@ tr.dev-drawer-row>td{padding:0 12px 12px;background:#f4faf7;border-bottom:1px so
       </div>
     </div>
   </section>
+  <section class="pane" id="pane-openflux" role="tabpanel">
+    <div class="section-bar">
+      <h2>
+        <svg class="ico" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5Z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+        Серверы и клиенты OpenFlux
+      </h2>
+      <div class="section-bar-actions">
+        <button class="btn" id="btnOfRefresh" type="button">Обновить</button>
+        <button class="btn btn-primary" id="btnOfToggleAddSrv" type="button">+ Сервер VPS (SSH)</button>
+      </div>
+    </div>
+
+    <div class="form-panel hidden" id="ofAddSrvPanel">
+      <h3>Добавить / проверить VPS по SSH (ключ .107)</h3>
+      <div class="wan-note" style="margin-bottom:12px">
+        .107 подключается к VPS по своему ключу <code>SSH-ключ шлюза</code>. На новом VPS укажи разовый пароль root (он только скопирует ключ и не сохраняется) либо добавь ключ вручную:
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
+          <code id="ofPubkeyCode" style="font-size:11.5px;word-break:break-all;flex:1;min-width:220px;padding:6px 8px;background:var(--surface);border:1px solid var(--line);border-radius:6px">загрузка…</code>
+          <button class="btn btn-sm" id="btnOfCopyPubkey" type="button">Копировать ключ</button>
+        </div>
+      </div>
+      <div class="of-grid">
+        <div class="field"><label for="ofSrvName">Название</label><input id="ofSrvName" type="text" placeholder="DE Hetzner / NL Hostkey"></div>
+        <div class="field"><label for="ofSrvHost">IP или домен VPS</label><input id="ofSrvHost" type="text" placeholder="203.0.113.10"></div>
+        <div class="field"><label for="ofSrvPort">SSH-порт</label><input id="ofSrvPort" type="number" value="22" min="1" max="65535"></div>
+        <div class="field"><label for="ofSrvUser">Пользователь</label><input id="ofSrvUser" type="text" value="root"></div>
+        <div class="field"><label for="ofSrvPass">Разовый пароль (если ключ ещё не на VPS)</label><input id="ofSrvPass" type="password" autocomplete="new-password" placeholder="необязательно"></div>
+        <div class="field"><label for="ofSrvNote">Заметка</label><input id="ofSrvNote" type="text" placeholder="Амстердам, резерв белых списков"></div>
+      </div>
+      <div class="form-foot">
+        <span class="muted">Откроет SSH-доступ для шлюза в nftables без перезапуска Docker</span>
+        <div style="display:flex;gap:8px">
+          <button class="btn" id="btnOfSrvCancel" type="button">Отмена</button>
+          <button class="btn btn-primary" id="btnOfSrvSave" type="button">Проверить и сохранить</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="of-card">
+      <div class="of-head">
+        <h3>Удалённые VPS и каналы (SSH)</h3>
+        <span class="muted">Забирает каналы, генерит ссылки openflux:// + QR и обновляет носители</span>
+      </div>
+      <div id="ofServersList"><div class="muted">Загрузка…</div></div>
+    </div>
+
+    <div class="of-card">
+      <div class="of-head">
+        <h3>Локальные клиенты OpenFlux на шлюзе (SOCKS5 → Mihomo)</h3>
+        <span class="muted">1 канал на VPS = 1 активный клиент</span>
+      </div>
+      <div id="ofLocalsList"><div class="muted">Загрузка…</div></div>
+    </div>
+
+    <div class="of-card">
+      <div class="of-head">
+        <h3>Ручной импорт по ссылке openflux:// (без SSH)</h3>
+        <span class="muted">Для сторонних серверов</span>
+      </div>
+      <div class="of-grid">
+        <div class="field" style="grid-column:1 / -1">
+          <label for="ofManualLink">Ссылка openflux://v1/…</label>
+          <textarea id="ofManualLink" rows="2" style="min-height:68px" spellcheck="false" placeholder="openflux://v1/..."></textarea>
+        </div>
+        <div class="field">
+          <label for="ofManualName">Имя ноды в Mihomo (необязательно)</label>
+          <input id="ofManualName" type="text" placeholder="возьмётся из ссылки">
+        </div>
+      </div>
+      <div class="form-foot">
+        <span class="muted">Поднимет openflux-client@&lt;имя&gt; на свободном порту 127.0.0.1:108x и добавит в Mihomo</span>
+        <button class="btn btn-primary" id="btnOfManualConnect" type="button">Подключить по ссылке</button>
+      </div>
+    </div>
+  </section>
   </div><!-- /.main-col -->
 
   <aside class="help-aside" aria-label="Справка по панели">
@@ -1514,6 +1605,26 @@ tr.dev-drawer-row>td{padding:0 12px 12px;background:#f4faf7;border-bottom:1px so
         <button class="btn" id="pmCancel" type="button">Отмена</button>
         <button class="btn btn-primary" id="pmSave" type="button">Сохранить и применить</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop hidden" id="ofQrModal">
+  <div class="modal-card" style="max-width:460px">
+    <div class="modal-head">
+      <div>
+        <h3 id="ofQrTitle">Ссылка OpenFlux и QR</h3>
+        <div class="modal-sub">Локальная генерация (секрет не покидает LAN)</div>
+      </div>
+      <button class="modal-close" id="ofQrClose" type="button" title="Закрыть">×</button>
+    </div>
+    <div id="ofQrSvgBox" style="background:#fff;padding:12px;border:1px solid var(--line-soft);border-radius:10px;display:flex;justify-content:center;align-items:center;min-height:190px"></div>
+    <div class="field">
+      <label for="ofQrLinkText">Ссылка для OpenFluxDesktop / Android / iOS</label>
+      <textarea id="ofQrLinkText" rows="3" style="min-height:76px;font-size:11.5px" readonly spellcheck="false" class="mono"></textarea>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-primary" id="ofQrCopy" type="button" style="margin-left:auto">Скопировать ссылку</button>
     </div>
   </div>
 </div>
@@ -1632,10 +1743,17 @@ tr.dev-drawer-row>td{padding:0 12px 12px;background:#f4faf7;border-bottom:1px so
       } else if (!t.enabled) {
         pingHtml = '<span class="badge badge-idle">резерв</span>';
       }
+      const isSocks = t.type === 'socks5';
       const awgLabel = t.has_awg ? ((t.awg_summary || '').startsWith('v2 ') ? 'AWG v2' : 'AWG') : 'WG';
-      const proto = t.has_awg
-        ? `<span class="badge badge-awg" title="${esc(t.awg_summary)}">${awgLabel}</span>`
-        : '<span class="badge badge-idle">WG</span>';
+      const proto = isSocks
+        ? '<span class="badge badge-awg">SOCKS5</span>'
+        : (t.has_awg
+          ? `<span class="badge badge-awg" title="${esc(t.awg_summary)}">${awgLabel}</span>`
+          : '<span class="badge badge-idle">WG</span>');
+      const ipMtuHtml = isSocks
+        ? `${esc(t.ip || '127.0.0.1')} <span class="muted">OpenFlux</span>`
+        : `${esc(t.ip)} <span class="muted">mtu ${esc(t.mtu)}</span>`;
+      const replaceBtn = isSocks ? '' : `${replaceBtn}`;
       return `<tr class="${t.enabled ? '' : 'tunnel-disabled'}">
         <td>
           <div class="name-cell">
@@ -1644,7 +1762,7 @@ tr.dev-drawer-row>td{padding:0 12px 12px;background:#f4faf7;border-bottom:1px so
           </div>
         </td>
         <td class="mono" data-label="Endpoint">${esc(t.server)}:${esc(t.port)}</td>
-        <td class="mono" data-label="IP / MTU">${esc(t.ip)} <span class="muted">mtu ${esc(t.mtu)}</span></td>
+        <td class="mono" data-label="IP / MTU">${ipMtuHtml}</td>
         <td data-label="Протокол">${proto}${t.has_psk ? ' <span class="badge badge-idle">PSK</span>' : ''}</td>
         <td data-label="Пинг">${pingHtml}</td>
         <td class="mob-acts" style="text-align:right;white-space:nowrap">
@@ -3501,6 +3619,7 @@ tr.dev-drawer-row>td{padding:0 12px 12px;background:#f4faf7;border-bottom:1px so
     }
   });
 
+  window._reloadMihomoState = load;
   load();
   loadDevices(true);
 })();
@@ -4235,6 +4354,362 @@ document.getElementById('dnsImportFile')?.addEventListener('change', (ev) => {
 
 
 
+// ---- OpenFlux tab UI ----
+(() => {
+  const $id = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let ofState = { pubkey: '', servers: [], locals: [], scans: {} };
+
+  function ofToast(msg, kind = 'ok') {
+    const el = $id('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.className = 'toast show ' + kind;
+    setTimeout(() => el.classList.remove('show'), kind === 'err' ? 6500 : 3800);
+  }
+
+  async function ofApi(url, bodyObj = null) {
+    const opts = { cache: 'no-store', credentials: 'same-origin' };
+    if (bodyObj !== null) {
+      opts.method = 'POST';
+      opts.headers = { 'Content-Type': 'application/json' };
+      opts.body = JSON.stringify(bodyObj);
+    }
+    const r = await fetch(url, opts);
+    const j = await r.json().catch(() => ({ ok: false, error: 'HTTP ' + r.status }));
+    if (!r.ok || j.ok === false) throw new Error(j.error || ('HTTP ' + r.status));
+    return j;
+  }
+
+  async function showQrModal(title, link) {
+    if (!link) { ofToast('Ссылка пуста', 'err'); return; }
+    $id('ofQrTitle').textContent = title || 'OpenFlux QR';
+    $id('ofQrLinkText').value = link;
+    $id('ofQrSvgBox').innerHTML = '<span class="muted">Генерация QR…</span>';
+    $id('ofQrModal').classList.remove('hidden');
+    try {
+      const res = await ofApi('/api/openflux/qr', { text: link });
+      $id('ofQrSvgBox').innerHTML = res.svg || '';
+    } catch (e) {
+      $id('ofQrSvgBox').innerHTML = `<span class="of-err">${esc(e.message)}</span>`;
+    }
+  }
+
+  function renderTransportsHtml(transports) {
+    if (!transports || !transports.length) return '<span class="muted">только direct (добавь Яндекс.Доску/Документ)</span>';
+    return transports.map(t => `<span class="badge badge-idle" title="${esc(t.url || '')}">${esc(t.type)}</span>`).join(' ');
+  }
+
+  function renderOpenflux() {
+    if ($id('ofPubkeyCode')) $id('ofPubkeyCode').textContent = ofState.pubkey || 'не найден /etc/openflux/ssh/SSH-ключа шлюза';
+
+    const srvBox = $id('ofServersList');
+    if (!ofState.servers.length) {
+      srvBox.innerHTML = '<div class="muted">Серверы ещё не добавлены. Нажми «+ Сервер VPS (SSH)».</div>';
+    } else {
+      srvBox.innerHTML = ofState.servers.map(s => {
+        const sc = ofState.scans[s.id];
+        let bodyHtml = '<div class="muted" style="margin-top:8px">Нажми «Сканировать по SSH», чтобы забрать каналы и ключи с VPS.</div>';
+        if (sc && sc.loading) {
+          bodyHtml = '<div class="muted" style="margin-top:8px">Подключаюсь по SSH и читаю каналы…</div>';
+        } else if (sc && sc.error) {
+          bodyHtml = `<div class="of-err">Ошибка SSH: ${esc(sc.error)}</div>`;
+        } else if (sc && sc.ok) {
+          const chRows = (sc.channels || []).map(c => {
+            const trMap = {};
+            (c.transports || []).forEach(t => { if (t.type && t.url) trMap[t.type] = t.url; });
+            return `<div class="of-ch-card">
+              <div class="of-row">
+                <div>
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                    <b>канал: ${esc(c.channel)}</b>
+                    <span class="badge ${c.state === 'active' ? 'badge-ok' : 'badge-bad'}">${esc(c.state)}</span>
+                    <span class="mono muted">direct :${esc(c.port)} · ${esc(c.mode)}</span>
+                  </div>
+                  <div class="of-tags">${renderTransportsHtml(c.transports)}</div>
+                </div>
+                <div class="of-acts">
+                  <button class="btn btn-sm btn-primary" data-of-act="connect-ch" data-sid="${esc(s.id)}" data-ch="${esc(c.channel)}">Подключить в Mihomo</button>
+                  <button class="btn btn-sm" data-of-act="edit-tr" data-sid="${esc(s.id)}" data-ch="${esc(c.channel)}">Носители</button>
+                  ${c.link ? `<button class="btn btn-sm" data-of-act="qr" data-title="${esc(s.name + ' / ' + c.channel)}" data-link="${esc(c.link)}">Ссылка / QR</button>` : ''}
+                  <button class="btn btn-sm btn-danger" data-of-act="rm-ch" data-sid="${esc(s.id)}" data-ch="${esc(c.channel)}">Удалить с VPS</button>
+                </div>
+              </div>
+              <div class="of-subform hidden" data-of-trbox="${esc(s.id + ':' + c.channel)}">
+                <div class="of-grid">
+                  <div class="field"><label>Яндекс.Доска (boards)</label><input type="text" data-tr-boards value="${esc(trMap.boards || '')}" placeholder="https://boards.yandex.ru/whiteboard/?hash=..."></div>
+                  <div class="field"><label>Яндекс.Документ (vyandex)</label><input type="text" data-tr-vyandex value="${esc(trMap.vyandex || '')}" placeholder="https://docs.yandex.ru/edit/d/..."></div>
+                  <div class="field"><label>Mail.ru документ (mailru)</label><input type="text" data-tr-mailru value="${esc(trMap.mailru || '')}" placeholder="https://cloud.mail.ru/public/..."></div>
+                  <div class="field"><label>Телемост (telemost)</label><input type="text" data-tr-telemost value="${esc(trMap.telemost || '')}" placeholder="https://telemost.yandex.ru/j/..."></div>
+                </div>
+                <div class="form-foot">
+                  <span class="muted">Обновит канал на VPS и локальный клиент</span>
+                  <div class="of-acts">
+                    <button class="btn btn-sm" data-of-act="cancel-tr" data-sid="${esc(s.id)}" data-ch="${esc(c.channel)}">Отмена</button>
+                    <button class="btn btn-sm btn-primary" data-of-act="save-tr" data-sid="${esc(s.id)}" data-ch="${esc(c.channel)}">Применить</button>
+                  </div>
+                </div>
+              </div>
+            </div>`;
+          }).join('') || '<div class="muted" style="margin-top:8px">На VPS пока нет каналов OpenFlux. Создай первый ниже.</div>';
+
+          bodyHtml = `<div class="muted" style="margin-top:8px">Ядро на VPS: <b>${esc(sc.core || 'не установлено')}</b> · autoupdate: ${sc.autoupdate ? 'вкл' : 'выкл'}${sc.has_xray ? ' · также стоит Xray (:443)' : ''}</div>
+            ${chRows}
+            <div style="margin-top:12px">
+              <button class="btn btn-sm" data-of-act="toggle-newch" data-sid="${esc(s.id)}">+ Создать новый канал на VPS</button>
+              <div class="of-subform hidden" data-of-newch="${esc(s.id)}">
+                <div class="of-grid">
+                  <div class="field"><label>Имя канала (a-z, 0-9, -)</label><input type="text" data-nc-name placeholder="mobile"></div>
+                  <div class="field"><label>Порт direct (пусто = авто)</label><input type="number" data-nc-port placeholder="авто (8446+)"></div>
+                  <div class="field"><label>Режим exit</label><select data-nc-mode><option value="l4" selected>l4 (gVisor, безопасно)</option><option value="l3">l3 (raw SNAT)</option></select></div>
+                  <div class="field"><label>Яндекс.Доска (boards)</label><input type="text" data-nc-boards placeholder="https://boards.yandex.ru/whiteboard/?hash=..."></div>
+                  <div class="field"><label>Яндекс.Документ (vyandex)</label><input type="text" data-nc-vyandex placeholder="https://docs.yandex.ru/edit/d/..."></div>
+                </div>
+                <div class="form-foot">
+                  <span class="muted">Создаст отдельный порт, ключ и сервис на VPS</span>
+                  <button class="btn btn-sm btn-primary" data-of-act="create-ch" data-sid="${esc(s.id)}">Развернуть канал на VPS</button>
+                </div>
+              </div>
+            </div>`;
+        }
+
+        return `<div class="of-srv-card">
+          <div class="of-row">
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <b>${esc(s.name)}</b> <span class="mono muted">${esc(s.user + '@' + s.host + ':' + s.port)}</span>
+              </div>
+              ${s.note ? `<div class="muted" style="margin-top:2px">${esc(s.note)}</div>` : ''}
+            </div>
+            <div class="of-acts">
+              <button class="btn btn-sm btn-primary" data-of-act="scan" data-sid="${esc(s.id)}">Сканировать по SSH</button>
+              <button class="btn btn-sm btn-danger" data-of-act="del-srv" data-sid="${esc(s.id)}">Убрать сервер</button>
+            </div>
+          </div>
+          ${bodyHtml}
+        </div>`;
+      }).join('');
+    }
+
+    const locBox = $id('ofLocalsList');
+    if (!ofState.locals.length) {
+      locBox.innerHTML = '<div class="muted">Локальных клиентов OpenFlux на шлюзе пока нет.</div>';
+    } else {
+      locBox.innerHTML = ofState.locals.map(l => `
+        <div class="of-loc-card">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <b>${esc(l.name)}</b>
+              <span class="badge ${l.active ? 'badge-ok' : 'badge-bad'}">${esc(l.state)}</span>
+              <span class="mono muted">127.0.0.1:${esc(l.port)}</span>
+              ${l.direct_dial ? `<span class="mono muted">→ ${esc(l.direct_dial)}</span>` : ''}
+              ${l.in_mihomo ? `<span class="badge badge-awg">${l.enabled ? 'в Mihomo' : 'в резерве'}</span>` : '<span class="badge badge-idle">не в Mihomo</span>'}
+            </div>
+            <div class="of-tags">${renderTransportsHtml(l.transports)}</div>
+          </div>
+          <div class="of-acts">
+            ${l.link ? `<button class="btn btn-sm" data-of-act="qr" data-title="${esc(l.name)}" data-link="${esc(l.link)}">Ссылка / QR</button>` : ''}
+            ${l.in_mihomo ? `<button class="btn btn-sm" data-of-act="toggle-loc" data-name="${esc(l.name)}" data-en="${l.enabled ? 0 : 1}">${l.enabled ? 'В резерв' : 'Включить'}</button>` : ''}
+            <button class="btn btn-sm btn-danger" data-of-act="del-loc" data-name="${esc(l.name)}">Удалить</button>
+          </div>
+        </div>
+      `).join('');
+    }
+  }
+
+  async function loadOpenfluxOverview(autoScanFirst = false) {
+    try {
+      const res = await ofApi('/api/openflux/overview');
+      ofState.pubkey = res.pubkey || '';
+      ofState.servers = res.servers || [];
+      ofState.locals = res.locals || [];
+      renderOpenflux();
+      if (autoScanFirst && ofState.servers.length && !Object.keys(ofState.scans).length) {
+        scanVps(ofState.servers[0].id);
+      }
+    } catch (e) {
+      ofToast('Ошибка OpenFlux: ' + e.message, 'err');
+    }
+  }
+
+  async function scanVps(sid) {
+    ofState.scans[sid] = { loading: true };
+    renderOpenflux();
+    try {
+      const res = await ofApi('/api/openflux/vps/scan', { id: sid });
+      ofState.scans[sid] = res;
+    } catch (e) {
+      ofState.scans[sid] = { error: e.message };
+    }
+    renderOpenflux();
+  }
+
+  document.querySelector('.tab[data-tab="openflux"]')?.addEventListener('click', () => loadOpenfluxOverview(true));
+  $id('btnOfRefresh')?.addEventListener('click', () => loadOpenfluxOverview(false));
+  $id('btnOfToggleAddSrv')?.addEventListener('click', () => $id('ofAddSrvPanel').classList.toggle('hidden'));
+  $id('btnOfSrvCancel')?.addEventListener('click', () => $id('ofAddSrvPanel').classList.add('hidden'));
+
+  $id('btnOfCopyPubkey')?.addEventListener('click', async () => {
+    const k = ofState.pubkey || '';
+    if (!k) return;
+    await navigator.clipboard?.writeText(k).catch(() => {});
+    ofToast('Публичный ключ скопирован', 'ok');
+  });
+
+  $id('btnOfSrvSave')?.addEventListener('click', async () => {
+    const btn = $id('btnOfSrvSave');
+    btn.disabled = true;
+    try {
+      const res = await ofApi('/api/openflux/server/save', {
+        name: $id('ofSrvName').value.trim(),
+        host: $id('ofSrvHost').value.trim(),
+        port: Number($id('ofSrvPort').value || 22),
+        user: $id('ofSrvUser').value.trim() || 'root',
+        password: $id('ofSrvPass').value,
+        note: $id('ofSrvNote').value.trim(),
+      });
+      $id('ofSrvPass').value = '';
+      $id('ofAddSrvPanel').classList.add('hidden');
+      ofToast('Сервер подключён: ' + (res.server?.host || ''), 'ok');
+      await loadOpenfluxOverview(false);
+      if (res.server?.id) await scanVps(res.server.id);
+    } catch (e) {
+      ofToast(e.message, 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $id('btnOfManualConnect')?.addEventListener('click', async () => {
+    const btn = $id('btnOfManualConnect');
+    const link = $id('ofManualLink').value.trim();
+    const name = $id('ofManualName').value.trim();
+    if (!link) { ofToast('Вставь ссылку openflux://', 'err'); return; }
+    btn.disabled = true;
+    try {
+      const res = await ofApi('/api/openflux/local/connect', { link, name });
+      $id('ofManualLink').value = '';
+      $id('ofManualName').value = '';
+      ofToast(res.message || 'Подключено', 'ok');
+      await loadOpenfluxOverview(false);
+      if (window._reloadMihomoState) await window._reloadMihomoState();
+    } catch (e) {
+      ofToast(e.message, 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $id('ofQrClose')?.addEventListener('click', () => $id('ofQrModal').classList.add('hidden'));
+  $id('ofQrModal')?.addEventListener('click', (ev) => { if (ev.target === $id('ofQrModal')) $id('ofQrModal').classList.add('hidden'); });
+  $id('ofQrCopy')?.addEventListener('click', async () => {
+    await navigator.clipboard?.writeText($id('ofQrLinkText').value).catch(() => {});
+    ofToast('Ссылка скопирована', 'ok');
+  });
+
+  $id('pane-openflux')?.addEventListener('click', async (ev) => {
+    const btn = ev.target.closest('[data-of-act]');
+    if (!btn) return;
+    const act = btn.dataset.ofAct;
+    const sid = btn.dataset.sid || '';
+    const ch = btn.dataset.ch || '';
+    try {
+      if (act === 'scan') return await scanVps(sid);
+      if (act === 'qr') return await showQrModal(btn.dataset.title, btn.dataset.link);
+      if (act === 'del-srv') {
+        if (!confirm('Убрать сервер из списка панели? (сам VPS не трогается)')) return;
+        await ofApi('/api/openflux/server/delete', { id: sid });
+        delete ofState.scans[sid];
+        ofToast('Сервер убран из списка', 'ok');
+        return await loadOpenfluxOverview(false);
+      }
+      if (act === 'edit-tr' || act === 'cancel-tr') {
+        const box = document.querySelector(`[data-of-trbox="${CSS.escape(sid + ':' + ch)}"]`);
+        if (box) box.classList.toggle('hidden', act === 'cancel-tr');
+        return;
+      }
+      if (act === 'save-tr') {
+        const box = document.querySelector(`[data-of-trbox="${CSS.escape(sid + ':' + ch)}"]`);
+        if (!box) return;
+        btn.disabled = true;
+        const transports = {
+          boards: box.querySelector('[data-tr-boards]')?.value.trim() || '',
+          vyandex: box.querySelector('[data-tr-vyandex]')?.value.trim() || '',
+          mailru: box.querySelector('[data-tr-mailru]')?.value.trim() || '',
+          telemost: box.querySelector('[data-tr-telemost]')?.value.trim() || '',
+        };
+        const res = await ofApi('/api/openflux/vps/transports', { server_id: sid, channel: ch, transports });
+        ofState.scans[sid] = res;
+        ofToast('Носители обновлены' + (res.synced_locals?.length ? ', локальный клиент синхронизирован' : ''), 'ok');
+        await loadOpenfluxOverview(false);
+        return;
+      }
+      if (act === 'toggle-newch') {
+        const box = document.querySelector(`[data-of-newch="${CSS.escape(sid)}"]`);
+        if (box) box.classList.toggle('hidden');
+        return;
+      }
+      if (act === 'create-ch') {
+        const box = document.querySelector(`[data-of-newch="${CSS.escape(sid)}"]`);
+        if (!box) return;
+        btn.disabled = true;
+        const res = await ofApi('/api/openflux/vps/create', {
+          server_id: sid,
+          channel: box.querySelector('[data-nc-name]')?.value.trim() || '',
+          port: box.querySelector('[data-nc-port]')?.value.trim() || null,
+          mode: box.querySelector('[data-nc-mode]')?.value || 'l4',
+          transports: {
+            boards: box.querySelector('[data-nc-boards]')?.value.trim() || '',
+            vyandex: box.querySelector('[data-nc-vyandex]')?.value.trim() || '',
+          },
+        });
+        ofState.scans[sid] = res;
+        ofToast('Канал создан на VPS', 'ok');
+        renderOpenflux();
+        return;
+      }
+      if (act === 'rm-ch') {
+        if (!confirm(`Удалить канал «${ch}» с VPS?`)) return;
+        btn.disabled = true;
+        await ofApi('/api/openflux/vps/remove', { server_id: sid, channel: ch });
+        ofToast('Канал удалён с VPS', 'ok');
+        return await scanVps(sid);
+      }
+      if (act === 'connect-ch') {
+        btn.disabled = true;
+        const defName = ch === 'main' ? ('OpenFlux-' + sid) : ('OpenFlux-' + sid + '-' + ch);
+        const name = prompt('Имя ноды в Mihomo:', defName);
+        if (name === null) { btn.disabled = false; return; }
+        const res = await ofApi('/api/openflux/local/connect', { server_id: sid, channel: ch, name: name.trim() || defName });
+        ofToast(res.message || 'Подключено в Mihomo', 'ok');
+        await loadOpenfluxOverview(false);
+        if (window._reloadMihomoState) await window._reloadMihomoState();
+        return;
+      }
+      if (act === 'toggle-loc') {
+        btn.disabled = true;
+        const en = btn.dataset.en === '1';
+        await ofApi('/api/tunnels/toggle', { name: btn.dataset.name, enabled: en });
+        ofToast(en ? 'Нода включена' : 'Нода переведена в резерв (клиент остановлен)', 'ok');
+        await loadOpenfluxOverview(false);
+        if (window._reloadMihomoState) await window._reloadMihomoState();
+        return;
+      }
+      if (act === 'del-loc') {
+        if (!confirm(`Удалить локальный клиент «${btn.dataset.name}» со шлюза и из Mihomo?`)) return;
+        btn.disabled = true;
+        await ofApi('/api/tunnels/delete', { name: btn.dataset.name });
+        ofToast('Нода удалена со шлюза', 'ok');
+        await loadOpenfluxOverview(false);
+        if (window._reloadMihomoState) await window._reloadMihomoState();
+        return;
+      }
+    } catch (e) {
+      ofToast(e.message, 'err');
+      btn.disabled = false;
+    }
+  });
+})();
 </script>
 </body>
 </html>

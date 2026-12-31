@@ -508,13 +508,15 @@ def ensure_state() -> None:
 
 
 def safe_tunnel_view(t: dict) -> dict:
+    ttype = str(t.get("type") or "wireguard")
     awg = t.get("awg") or {}
     return {
+        "type": ttype,
         "name": t["name"],
         "server": t["server"],
         "port": t["port"],
-        "ip": t["ip"],
-        "mtu": t.get("mtu", 1324),
+        "ip": t.get("ip", "SOCKS5" if ttype == "socks5" else ""),
+        "mtu": t.get("mtu", 1500 if ttype == "socks5" else 1324),
         "has_psk": bool(t.get("pre_shared_key")),
         "has_awg": bool(awg),
         "awg_summary": (
@@ -522,6 +524,7 @@ def safe_tunnel_view(t: dict) -> dict:
             + (f"/{awg.get('s3')}/{awg.get('s4')}" if ("s3" in awg or "s4" in awg) else "")
             if awg else ""
         ),
+        "openflux": bool(t.get("openflux")),
         "enabled": bool(t.get("enabled", True)),
         "note": t.get("note", ""),
     }
@@ -746,6 +749,15 @@ def render_config(tunnels: list[dict], groups: list[dict], clients: list[dict] |
 
     px_lines = ["proxies:"] if tunnels else ["proxies: []"]
     for t in tunnels:
+        if t.get("type") == "socks5":
+            px_lines.extend([
+                f"  - name: {yq(t['name'])}",
+                '    type: "socks5"',
+                f"    server: {yq(t['server'])}",
+                f"    port: {int(t['port'])}",
+                f"    udp: {'true' if t.get('udp', True) else 'false'}",
+            ])
+            continue
         px_lines.extend([
             f"  - name: {yq(t['name'])}",
             '    type: "wireguard"',
@@ -2350,6 +2362,18 @@ class Handler(BaseHTTPRequestHandler):
                 "Content-Disposition": f'attachment; filename="{fn}"',
             })
             return
+        if path == "/api/openflux/overview":
+            try:
+                res = wan_helper_call({"action": "of_overview"}, timeout=20)
+                t_map = {t["name"]: t for t in load_tunnels()}
+                for loc in res.get("locals") or []:
+                    mt = t_map.get(loc["name"])
+                    loc["in_mihomo"] = bool(mt)
+                    loc["enabled"] = bool(mt.get("enabled", True)) if mt else False
+                self._json(200, res)
+            except ValueError as e:
+                self._json(503, {"ok": False, "error": str(e)})
+            return
         if path == "/api/dns/config":
             try:
                 res = wan_helper_call({"action": "get_dns_config"})
@@ -2848,6 +2872,8 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(404, {"ok": False, "error": "Туннель не найден"})
                     return
                 found["enabled"] = enabled
+                if found.get("openflux"):
+                    wan_helper_call({"action": "of_local_toggle", "name": name, "enabled": enabled}, timeout=20)
                 ok, msg = apply_config(tunnels=tunnels)
                 if not ok:
                     self._json(400, {"ok": False, "error": msg})
@@ -2864,6 +2890,8 @@ class Handler(BaseHTTPRequestHandler):
                     return
                 for x in tunnels:
                     x["enabled"] = enabled
+                    if x.get("openflux"):
+                        wan_helper_call({"action": "of_local_toggle", "name": x["name"], "enabled": enabled}, timeout=20)
                 ok, msg = apply_config(tunnels=tunnels)
                 if not ok:
                     self._json(400, {"ok": False, "error": msg})
@@ -2876,8 +2904,9 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/tunnels/delete":
                 name = str(body.get("name") or "")
                 tunnels = load_tunnels()
+                del_obj = next((x for x in tunnels if x["name"] == name), None)
                 new_t = [x for x in tunnels if x["name"] != name]
-                if len(new_t) == len(tunnels):
+                if del_obj is None:
                     self._json(404, {"ok": False, "error": "Туннель не найден"})
                     return
                 groups = load_groups()
@@ -2896,6 +2925,11 @@ class Handler(BaseHTTPRequestHandler):
                 save_tunnels(new_t)
                 save_groups(groups)
                 save_clients(clients)
+                if del_obj.get("openflux"):
+                    try:
+                        wan_helper_call({"action": "of_local_delete", "name": name}, timeout=20)
+                    except ValueError:
+                        pass
                 with PING_LOCK:
                     pings = load_pings()
                     if pings.pop(name, None) is not None:
@@ -3213,6 +3247,74 @@ class Handler(BaseHTTPRequestHandler):
                     "message": res.get("message", ""),
                     "dns": res.get("dns") or {},
                 })
+                return
+
+            if path == "/api/openflux/server/save":
+                res = wan_helper_call({"action": "of_server_save", **body}, timeout=60)
+                self._json(200, res)
+                return
+
+            if path == "/api/openflux/server/delete":
+                res = wan_helper_call({"action": "of_server_delete", **body}, timeout=20)
+                self._json(200, res)
+                return
+
+            if path == "/api/openflux/vps/scan":
+                res = wan_helper_call({"action": "of_vps_scan", **body}, timeout=45)
+                self._json(200, res)
+                return
+
+            if path == "/api/openflux/vps/create":
+                res = wan_helper_call({"action": "of_vps_create", **body}, timeout=120)
+                self._json(200, res)
+                return
+
+            if path == "/api/openflux/vps/transports":
+                res = wan_helper_call({"action": "of_vps_set_transports", **body}, timeout=60)
+                self._json(200, res)
+                return
+
+            if path == "/api/openflux/vps/remove":
+                res = wan_helper_call({"action": "of_vps_remove", **body}, timeout=45)
+                self._json(200, res)
+                return
+
+            if path == "/api/openflux/local/connect":
+                res = wan_helper_call({"action": "of_local_install", **body}, timeout=60)
+                loc = res["local"]
+                tunnels = load_tunnels()
+                existing = next((t for t in tunnels if t["name"] == loc["name"]), None)
+                entry = {
+                    "name": loc["name"],
+                    "type": "socks5",
+                    "server": "127.0.0.1",
+                    "port": int(loc["port"]),
+                    "ip": loc.get("remote_ip") or "127.0.0.1",
+                    "udp": True,
+                    "enabled": True,
+                    "openflux": True,
+                    "note": loc.get("note") or "OpenFlux",
+                }
+                if existing is not None:
+                    existing.update(entry)
+                else:
+                    tunnels.append(entry)
+                groups = load_groups()
+                of_g = next((g for g in groups if g.get("id") == "openflux-nl"), None)
+                if of_g is not None and loc["name"] not in (of_g.get("tunnels") or []):
+                    of_g["tunnels"] = list(of_g.get("tunnels") or []) + [loc["name"]]
+                ok, msg = apply_config(tunnels=tunnels, groups=groups)
+                if not ok:
+                    self._json(400, {"ok": False, "error": msg})
+                    return
+                save_tunnels(tunnels)
+                save_groups(groups)
+                self._json(200, {"ok": True, "local": loc, "tunnel": safe_tunnel_view(entry), "message": f"Нода «{loc['name']}» (:{loc['port']}) подключена к Mihomo. {msg}"})
+                return
+
+            if path == "/api/openflux/qr":
+                res = wan_helper_call({"action": "of_qr_svg", "text": body.get("text") or ""}, timeout=10)
+                self._json(200, res)
                 return
 
             if path == "/api/dhcp/pin":

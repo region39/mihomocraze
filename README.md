@@ -1,7 +1,7 @@
 # MihomoCraze
 
 [![GitHub](https://img.shields.io/badge/GitHub-region39%2Fmihomocraze-181717?logo=github)](https://github.com/region39/mihomocraze)
-[![Release](https://img.shields.io/badge/Release-v1.0.0-2563eb)](https://github.com/region39/mihomocraze/releases/tag/v1.0.0)
+[![Release](https://img.shields.io/badge/Release-v1.1.0-2563eb)](https://github.com/region39/mihomocraze/releases/tag/v1.1.0)
 [![Core](https://img.shields.io/badge/Core-MetaCubeX%2Fmihomo-0e6f86)](https://github.com/MetaCubeX/mihomo)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0ca678.svg)](LICENSE)
 
@@ -59,6 +59,12 @@
 - **Редактор PPPoE** (вкладка «Подключение WAN»): логин/пароль, `MTU/MRU`, сервис/концентратор, `defaultroute`/`persist`/`noccp`/LCP echo/`holdoff`/`maxfail`, импорт и экспорт JSON; правит `/etc/ppp/peers/rt` и `/etc/ppp/chap-secrets`, перезапускает `pppoe-rt`, ждёт поднятия `ppp0` и откатывается из бэкапа при ошибке. API: `/api/wan/config`, `/api/wan/export` (JSON содержит пароль PPPoE), `POST /api/wan/save`.
 - **DNS** (вкладка «DNS»): список IPv4 DNS в стиле Keenetic (добавление/удаление IP); известные адреса автоматически становятся DoH-провайдерами `dnscrypt-proxy` (`1.1.1.1`/`1.0.0.1` → Cloudflare, `9.9.9.9`/`149.112.112.112` → Quad9, `8.8.8.8`/`8.8.4.4` → Google), остальные IPv4 уходят как обычный DNS через `dnsmasq`. Настраиваются кэш и правила доменов `dnsmasq` (`/etc/dnsmasq.d/hub19.conf`), технические параметры `dnscrypt-proxy` (`/etc/dnscrypt-proxy/dnscrypt-proxy.toml`), импорт/экспорт JSON. Сохранение проверяет `dnsmasq --test`, `dnscrypt-proxy -check`, резолв `example.com` и откатывается при ошибке. API: `/api/dns/config`, `/api/dns/export`, `POST /api/dns/save`.
 
+### 6. Вкладка «OpenFlux»: управление VPS по SSH, `openflux://` + QR и `SOCKS5`-ноды
+- **Поддержка `type: "socks5"` в Mihomo:** локальные клиенты (`openflux-client@<имя>` на `127.0.0.1:1080+`) подключаются в `tunnels.json`, отображаются в таблице туннелей с живым пингом, выводятся в **«Политика доступа (Mihomo)»** и переводятся в резерв с остановкой клиентского юнита (чтобы не занимать слот единственного активного клиента на канале VPS).
+- **Оркестрация VPS по SSH из веб-панели** (`/opt/mihomo-panel/openflux_helper.py` через `wan_helper.py`): добавление VPS (по SSH-ключу шлюза или через разовый bootstrap-пароль без сохранения), сканирование уже поднятых каналов (`node-install.sh list` / `show`), создание новых каналов на VPS (`apply`), редактирование носителей (`Яндекс.Доска`, `Яндекс.Документ`, `Mail.ru`, `Телемост` через `set-transports`) с автосинхронизацией локального клиента.
+- **Генератор ссылок `openflux://` и оффлайн QR:** встроенный вызов `openflux --make-link` + генерация SVG QR-кода локально через `qrencode` (секреты не покидают LAN), а также ручной импорт сторонних ссылок `openflux://v1/...`.
+- **Динамические сеты `nftables`:** `openflux_ssh` и `openflux_direct` обновляются через `nft add/flush element` без `systemctl reload nftables` и без перезапуска Docker.
+
 ---
 
 ## Архитектура безопасности
@@ -98,7 +104,8 @@
 mihomocraze/
 ├── app.py                              # Бэкенд и HTTP API (Python stdlib, без зависимостей)
 ├── index.html                          # Весь интерфейс (single-file HTML/CSS/JS)
-├── wan_helper.py                       # Root-хелпер правки PPPoE/DNS через Unix-сокет (валидация, бэкапы, откат)
+├── wan_helper.py                       # Root-хелпер правки PPPoE/DNS/OpenFlux через Unix-сокет (валидация, бэкапы, откат)
+├── openflux_helper.py                  # Оркестрация VPS и локальных клиентов OpenFlux по SSH / SOCKS5 + QR
 ├── scripts/
 │   ├── sync-lan-dhcp.py                # Безопасный генератор lan-dhcp.conf для systemd.path
 │   ├── dnsmasq-fingerprint.py          # Запись DHCP Option 55 / hostname для детектора устройств
@@ -106,7 +113,8 @@ mihomocraze/
 │   └── wan-alt-hook.sh                 # Hook dhcpcd внутри wan_alt для синхронизации маршрута
 ├── systemd/
 │   ├── mihomo-panel.service            # Юнит панели (User=mihomo, strict sandbox)
-│   ├── mihomo-wan-helper.service       # Root-хелпер WAN/DNS/wan_alt (mihomo-wan-helper.service)
+│   ├── mihomo-wan-helper.service       # Root-хелпер WAN/DNS/wan_alt/OpenFlux (mihomo-wan-helper.service)
+│   ├── openflux-client@.service        # Шаблон локальных SOCKS5-клиентов OpenFlux (127.0.0.1:1080+)
 │   ├── wan-alt.service                 # Создание и изоляция netns wan_alt при старте
 │   ├── wan-alt-usb@.service            # Авто-подключение USB-модемов в wan_alt
 │   ├── dhcp-reservations-sync.path     # Следит за dhcp-reservations.json
@@ -133,7 +141,7 @@ mihomocraze/
 1. Скопируйте файлы на шлюз:
    ```bash
    sudo mkdir -p /opt/mihomo-panel /etc/mihomo/panel
-   sudo cp app.py index.html wan_helper.py /opt/mihomo-panel/
+   sudo cp app.py index.html wan_helper.py openflux_helper.py /opt/mihomo-panel/
    sudo cp scripts/sync-lan-dhcp.py scripts/dnsmasq-fingerprint.py /usr/local/sbin/
    sudo cp scripts/wan-alt-ctl.sh scripts/wan-alt-hook.sh /usr/local/sbin/
    sudo chmod 700 /usr/local/sbin/sync-lan-dhcp.py /usr/local/sbin/dnsmasq-fingerprint.py \
@@ -144,7 +152,8 @@ mihomocraze/
 2. Установите systemd-юниты (при необходимости задайте `MC_GATEWAY_IP`, `MC_PROTECTED_MAC`, `MC_WAN_PHYS_IFACE` и пути WAN/DNS из `examples/.env.example` через `EnvironmentFile=`):
    ```bash
    sudo cp systemd/mihomo-panel.service systemd/mihomo-tproxy-route.service \
-           systemd/mihomo-wan-helper.service systemd/wan-alt.service systemd/wan-alt-usb@.service \
+           systemd/mihomo-wan-helper.service systemd/openflux-client@.service \
+           systemd/wan-alt.service systemd/wan-alt-usb@.service \
            systemd/dhcp-reservations-sync.path systemd/dhcp-reservations-sync.service \
            /etc/systemd/system/
    sudo mkdir -p /var/lib/mihomo
@@ -173,6 +182,7 @@ mihomocraze/
 - **[dnsmasq](https://thekelleys.org.uk/dnsmasq/doc.html)** — локальный DNS и DHCP-сервер с фиксацией `MAC → IP`.
 - **[nftables](https://netfilter.org/projects/nftables/)** — firewall, NAT, hairpin и прозрачный перехват `TPROXY`.
 - **[bol-van/zapret2](https://github.com/bol-van/zapret2)** — опциональный локальный DPI-обход для `DIRECT`-выходов.
+- **[OpenFluxTeam/OpenFlux](https://github.com/OpenFluxTeam/OpenFlux)** — опциональные туннели поверх российских веб-сервисов для резерва под «белые списки».
 
 ---
 

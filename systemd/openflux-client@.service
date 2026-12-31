@@ -1,0 +1,20 @@
+[Unit]
+Description=OpenFlux Client %i (SOCKS5 -> remote VPS)
+After=network-online.target pppoe-rt.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=openflux
+Group=openflux
+EnvironmentFile=-/etc/openflux/nodes/%i/env
+ExecStart=/usr/local/bin/openflux --config=/etc/openflux/nodes/%i/client.conf $EXTRA_ARGS
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/openflux
+
+[Install]
+WantedBy=multi-user.target

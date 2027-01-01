@@ -1641,6 +1641,14 @@ a.btn{text-decoration:none}
 
     <div class="help-section" data-help-tab="openflux">
       <div class="help-block">
+        <h3>Что такое OpenFlux</h3>
+        <ul class="help-list">
+          <li><b>Суть</b> — <span>IPv4 TCP/UDP-туннель поверх обычных веб-сервисов (Телемост, Яндекс.Диск/Доска, Mail.ru, cups.online, Avito Code).</span></li>
+          <li><b>Зачем нужен</b> — <span>даёт выход в сеть при жёстких «белых списках» и блокировках обычных VPN (WireGuard/VLESS), пока доступны базовые сайты.</span></li>
+          <li><b>Как устроен</b> — <span>сжатый зашифрованный трафик идёт через выбранный носитель на вашу ноду VPS (<code>L4 gVisor</code> или <code>L3 raw</code>).</span></li>
+        </ul>
+      </div>
+      <div class="help-block">
         <h3>Правило 1 канала</h3>
         <ul class="help-list">
           <li><b>1 канал = 1 клиент</b> — <span>если отсканировать один QR на два телефона или на телефон и шлюз, устройства будут выбивать друг друга.</span></li>

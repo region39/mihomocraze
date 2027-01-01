@@ -58,9 +58,12 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font:14px/1.5
 .layout{display:grid;grid-template-columns:224px minmax(0,1fr) 300px;gap:18px;align-items:start}
 .main-col{min-width:0}
 .help-aside{position:sticky;top:72px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;font-size:12.5px;line-height:1.48;color:var(--ink)}
-.help-aside h2{margin:0 0 10px;font-size:14px;font-weight:700;letter-spacing:-.015em;display:flex;align-items:center;gap:7px}
+.help-aside h2{margin:0 0 10px;font-size:14px;font-weight:700;letter-spacing:-.015em;display:flex;align-items:center;justify-content:space-between;gap:7px}
+.help-tab-badge{font:600 11px var(--sans);color:var(--accent);background:var(--accent-soft,rgba(37,99,235,.09));padding:2px 7px;border-radius:999px}
+.help-section{display:none}
+.help-section.active{display:block}
 .help-block{padding-top:10px;margin-top:10px;border-top:1px solid var(--line-soft)}
-.help-block:first-of-type{padding-top:0;margin-top:0;border-top:0}
+.help-block:first-child{padding-top:0;margin-top:0;border-top:0}
 .help-block h3{margin:0 0 6px;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
 .help-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px}
 .help-list li b{color:var(--ink)}
@@ -1501,63 +1504,132 @@ tr.dev-drawer-row>td{padding:0 12px 12px;background:#f4faf7;border-bottom:1px so
 
   <aside class="help-aside" aria-label="Справка по панели">
     <h2>
-      <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2-3 4"/><path d="M12 17h.01"/></svg>
-      Справка
+      <span style="display:inline-flex;align-items:center;gap:7px"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2-3 4"/><path d="M12 17h.01"/></svg> Справка</span>
+      <span class="help-tab-badge" id="helpTabLabel">Туннели WG / AWG</span>
     </h2>
 
-    <div class="help-block">
-      <h3>Политики групп</h3>
-      <ul class="help-list">
-        <li><b>Авто-резерв (fallback)</b> — <span>проверяет туннели каждые <b>45 с</b> (<code>generate_204</code>) и всегда берёт <b>первый живой</b> по порядку. Упал первый → уходит на второй; поднялся первый → возвращается.</span></li>
-        <li><b>Мин. пинг (url-test)</b> — <span>раз в <b>60 с</b> замеряет задержку и отправляет <b>весь трафик группы</b> в один самый быстрый узел (переключение при выигрыше &gt; <b>50 мс</b>).</span></li>
-        <li><b>Баланс (sticky-sessions)</b> — <span>проверка раз в <b>60 с</b>. Распределяет <b>разные сайты</b> между всеми живыми туннелями группы, но один домен/сессию держит на том же туннеле, чтобы не «прыгал» IP.</span></li>
-        <li><b>Строго 1 (strict)</b> — <span>только первый отмеченный туннель; при падении возвращает <code>REJECT</code> (без утечки региона).</span></li>
-        <li><b>Напрямую (DIRECT)</b> — <span>мимо туннелей, через провайдера.</span></li>
-        <li><b>Zapret2</b> — <span>идёт напрямую через <code>nfqws2</code> (<code>queue 300</code>, 0 МБ трафика туннелей). Работает строго по hostlist YouTube/Discord; Gemini/Antigravity в исключениях.</span></li>
-      </ul>
+    <div class="help-section active" data-help-tab="tunnels">
+      <div class="help-block">
+        <h3>Туннели и пинги</h3>
+        <ul class="help-list">
+          <li><b>В резерв</b> — <span>исключает туннель из <code>config.yaml</code> без удаления. Не держи WG с теми же ключами включённым на другом роутере.</span></li>
+          <li><b>Замена и пакетное обновление</b> — <span>обновляет ключи/endpoint/имя на месте, сохраняя ссылки в группах и клиентах; пакетный импорт показывает <code>Было → Стало</code>.</span></li>
+          <li><b>Кэш пингов</b> — <span>замеры сохраняются на <code>.107</code> и <b>не сбрасываются</b> при переводе в резерв.</span></li>
+          <li><span>Каждое сохранение проверяется через <code>mihomo -t</code> с авто-откатом при ошибке.</span></li>
+        </ul>
+      </div>
     </div>
 
-    <div class="help-block">
-      <h3>Мин. пинг vs Баланс</h3>
-      <table class="help-cmp">
-        <thead>
-          <tr><th>Критерий</th><th>Мин. пинг</th><th>Баланс</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>Выбор</td><td>1 самый быстрый для всех</td><td>Все живые по очереди/хэшу</td></tr>
-          <tr><td>Нагрузка</td><td>На одном туннеле</td><td>Распределена</td></tr>
-          <tr><td>Сессия сайта</td><td>Меняется при смене лидера</td><td>Фиксирована (sticky)</td></tr>
-          <tr><td>Когда лучше</td><td>1 быстрый канал / Gemini</td><td>Много сайтов сразу / YouTube</td></tr>
-        </tbody>
-      </table>
+    <div class="help-section" data-help-tab="openflux">
+      <div class="help-block">
+        <h3>Правило 1 канала</h3>
+        <ul class="help-list">
+          <li><b>1 канал = 1 клиент</b> — <span>если отсканировать один QR на два телефона или на телефон и <code>.107</code>, устройства будут выбивать друг друга.</span></li>
+          <li><b>Верхний блок (VPS)</b> — <span>показывает все каналы сервера (и домашний <code>main</code>, и мобильные вроде <code>of-bgprcy</code>).</span></li>
+          <li><b>Нижний блок (Шлюз .107)</b> — <span>только локальные клиенты самого роутера для домашней сети.</span></li>
+        </ul>
+      </div>
+      <div class="help-block">
+        <h3>Как добавить новый телефон</h3>
+        <ul class="help-list">
+          <li><b>1. Встреча</b> — <span>открой <code>telemost.yandex.ru</code> → <b>«Создать видеовстречу»</b> (обычную, вида <code>/j/цифры</code>, не <code>/p/</code>).</span></li>
+          <li><b>2. Канал на VPS</b> — <span>нажми <b>«+ Создать новый канал на VPS»</b>: имя латиницей (<code>iphone-2</code>), порт <b>авто</b>, вставь ссылку Телемоста → <b>«Развернуть канал на VPS»</b>. <b>«Подключить в Mihomo» НЕ нажимай!</b></span></li>
+          <li><b>3. QR в телефон</b> — <span>нажми <b>«Ссылка / QR»</b> у нового канала и отсканируй в приложении OpenFlux.</span></li>
+        </ul>
+      </div>
+      <div class="help-block">
+        <h3>Когда что использовать</h3>
+        <ul class="help-list">
+          <li><b>Обычный LTE</b> — <span>удобнее WireGuard <code>wg0</code> через <code>.107</code> (один канал на всех).</span></li>
+          <li><b>Жёсткие «белые списки» LTE</b> — <span>отдельный канал OpenFlux на VPS для каждого нужного телефона.</span></li>
+        </ul>
+      </div>
     </div>
 
-    <div class="help-block">
-      <h3>Приоритет маршрутов</h3>
-      <ul class="help-list">
-        <li><span>Группы проверяются <b>сверху вниз</b> (<code>#1 → #N</code>). Первое совпадение выигрывает.</span></li>
-        <li><span>Внутри группы списки проверяются <b>слева направо</b> (<code>← / →</code>).</span></li>
-        <li><span>Что не попало ни в одну группу — уходит в <code>MATCH → DIRECT</code>.</span></li>
-        <li><span>Галочка <b>Без отката</b> ставит <code>REJECT</code>, если отмеченные туннели легли.</span></li>
-      </ul>
+    <div class="help-section" data-help-tab="groups">
+      <div class="help-block">
+        <h3>Политики групп</h3>
+        <ul class="help-list">
+          <li><b>Авто-резерв (fallback)</b> — <span>проверяет каждые <b>45 с</b> (<code>generate_204</code>) и держит <b>первый живой</b>.</span></li>
+          <li><b>Мин. пинг (url-test)</b> — <span>раз в <b>60 с</b> выбирает самый быстрый узел (порог переключения &gt; <b>50 мс</b>).</span></li>
+          <li><b>Баланс (sticky-sessions)</b> — <span>распределяет разные сайты по всем живым, но один домен держит на одном IP.</span></li>
+          <li><b>Строго 1 / Без отката</b> — <span>при падении выбранных возвращает <code>REJECT</code> без утечки в <code>DIRECT</code>.</span></li>
+          <li><b>Zapret2</b> — <span>идёт напрямую через <code>nfqws2</code> (<code>queue 300</code>, YouTube/Discord; Gemini в исключениях).</span></li>
+        </ul>
+      </div>
+      <div class="help-block">
+        <h3>Мин. пинг vs Баланс</h3>
+        <table class="help-cmp">
+          <thead>
+            <tr><th>Критерий</th><th>Мин. пинг</th><th>Баланс</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Выбор</td><td>1 быстрый для всех</td><td>Все живые по хэшу</td></tr>
+            <tr><td>Нагрузка</td><td>На одном туннеле</td><td>Распределена</td></tr>
+            <tr><td>Сессия</td><td>Меняется с лидером</td><td>Фиксирована (sticky)</td></tr>
+            <tr><td>Когда лучше</td><td>1 быстрый / Gemini</td><td>Много сайтов сразу</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="help-block">
+        <h3>Приоритет маршрутов</h3>
+        <ul class="help-list">
+          <li><span>Группы проверяются <b>сверху вниз</b> (<code>#1 → #N</code>), списки внутри — <b>слева направо</b>.</span></li>
+          <li><span>Не попавшее в группы уходит в финальное правило <code>MATCH</code>.</span></li>
+        </ul>
+      </div>
     </div>
 
-    <div class="help-block">
-      <h3>Клиенты и политики</h3>
-      <ul class="help-list">
-        <li><b>По общим спискам</b> — <span>клиент идёт по группам сверху вниз.</span></li>
-        <li><b>Личная политика</b> — <span><code>SRC-IP-CIDR</code> по IP (или подсети <code>192.168.7.0/24</code>) срабатывает <b>раньше</b> списков доменов, но LAN всегда идёт напрямую.</span></li>
-        <li><span>В живых соединениях видно: кто, какой домен, <code>tcp/udp</code>, правило и конкретный туннель выхода.</span></li>
-      </ul>
+    <div class="help-section" data-help-tab="clients">
+      <div class="help-block">
+        <h3>Клиенты и политики</h3>
+        <ul class="help-list">
+          <li><b>По общим спискам</b> — <span>устройство идёт по группам сверху вниз.</span></li>
+          <li><b>Личная политика</b> — <span><code>SRC-IP-CIDR</code> по IP или подсети срабатывает <b>раньше</b> списков доменов (LAN всегда напрямую).</span></li>
+          <li><b>Живой трафик</b> — <span>обновляется каждые 2 с: видно клиента, домен, <code>TCP/UDP</code>, правило и туннель выхода.</span></li>
+        </ul>
+      </div>
     </div>
 
-    <div class="help-block">
-      <h3>Туннели и пинги</h3>
-      <ul class="help-list">
-        <li><b>В резерв</b> — <span>выключает туннель из <code>config.yaml</code>. Не включай дубликаты активных WG на Кинетике одновременно (конфликт ключей).</span></li>
-        <li><b>Кэш пингов</b> — <span>результаты замера сохраняются на <code>.107</code> до следующего теста и <b>не сбрасываются</b> при переводе туннелей в резерв.</span></li>
-        <li><span>Правки вступают в силу только после <b>mihomo -t</b>; при ошибке идёт авто-откат.</span></li>
-      </ul>
+    <div class="help-section" data-help-tab="devices">
+      <div class="help-block">
+        <h3>Устройства и DHCP</h3>
+        <ul class="help-list">
+          <li><b>Фиксация MAC → IP</b> — <span>пишет резерв в <code>dnsmasq</code> (синяя булавка) с проверкой <code>dnsmasq --test</code>.</span></li>
+          <li><b>Настройки (⚙)</b> — <span>раскрывает карточку: имя, личная политика выхода, фиксация IP и индивидуальный DNS.</span></li>
+          <li><b>Копирование</b> — <span>клик по IP или MAC копирует адрес в буфер. Старые ARP-тени отсеиваются автоматически.</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="help-section" data-help-tab="trace">
+      <div class="help-block">
+        <h3>Проверка маршрута</h3>
+        <ul class="help-list">
+          <li><b>Трассировка</b> — <span>укажи домен/IP (и при необходимости <code>src_ip</code> клиента), чтобы увидеть точное правило и итоговый туннель.</span></li>
+          <li><span>Помогает проверить порядок групп и списков до сохранения конфига.</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="help-section" data-help-tab="wan">
+      <div class="help-block">
+        <h3>WAN / PPPoE и резерв</h3>
+        <ul class="help-list">
+          <li><b>PPPoE (ppp0)</b> — <span>правит <code>peers/rt</code> и <code>chap-secrets</code>, перезапускает <code>pppoe-rt</code>, ждёт поднятия <code>ppp0</code> и откатывается при сбое.</span></li>
+          <li><b>Резерв wan_alt</b> — <span>изолированный <code>netns</code> для USB-модема (iPhone/Android) или полевого DHCP без конфликта с <code>192.168.1.0/24</code>.</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="help-section" data-help-tab="dns">
+      <div class="help-block">
+        <h3>DNS (dnsmasq + DoH)</h3>
+        <ul class="help-list">
+          <li><b>Серверы</b> — <span><code>1.1.1.1</code>, <code>9.9.9.9</code>, <code>8.8.8.8</code> автоматически уходят в DoH через <code>dnscrypt-proxy</code>; остальные IPv4 — напрямую через <code>dnsmasq</code>.</span></li>
+          <li><b>Валидация</b> — <span>при сохранении проверяются <code>dnsmasq --test</code>, <code>dnscrypt-proxy -check</code> и резолв <code>example.com</code>; при ошибке срабатывает откат.</span></li>
+        </ul>
+      </div>
     </div>
   </aside>
   </div><!-- /.layout -->
@@ -1698,17 +1770,27 @@ tr.dev-drawer-row>td{padding:0 12px 12px;background:#f4faf7;border-bottom:1px so
       }, 2000);
     }
   }
+  function syncHelpAside(tabName, btn) {
+    document.querySelectorAll('.help-section').forEach(s => s.classList.toggle('active', s.dataset.helpTab === tabName));
+    const lbl = document.getElementById('helpTabLabel');
+    if (lbl && btn) {
+      const sp = btn.querySelector('.tab-lbl span');
+      if (sp) lbl.textContent = sp.textContent.trim();
+    }
+  }
   document.querySelectorAll('.tab').forEach(btn => {
     btn.addEventListener('click', () => {
       currentTab = btn.dataset.tab;
       document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b === btn));
       document.querySelectorAll('.pane').forEach(p => p.classList.toggle('active', p.id === 'pane-' + currentTab));
+      syncHelpAside(currentTab, btn);
       if (currentTab === 'clients') loadConns(false);
       if (currentTab === 'devices') loadDevices(false);
       if (window.innerWidth <= 760) btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
       syncConnPoll();
     });
   });
+  syncHelpAside(currentTab, document.querySelector('.tab.active'));
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && currentTab === 'clients') loadConns(true);
   });

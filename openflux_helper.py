@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 import grp
+import http.client
 import http.cookiejar
 import ipaddress
 import json
@@ -15,17 +16,23 @@ import tempfile
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
+import uuid
 from pathlib import Path
 
 OF_BIN = Path("/usr/local/bin/openflux")
 OF_NODES_DIR = Path("/etc/openflux/nodes")
 OF_STATE_DIR = Path("/var/lib/openflux")
+OF_COOKIES_DIR = Path("/etc/openflux/cookies")
 OF_SSH_KEY = Path(os.environ.get("MC_OPENFLUX_SSH_KEY", "/etc/openflux/ssh/id_openflux"))
 OF_SSH_PUB = Path(str(OF_SSH_KEY) + ".pub")
 OF_SERVERS_FILE = Path("/etc/mihomo/panel/openflux_servers.json")
 NFT_CONF = Path("/etc/nftables.conf")
 OF_INSTALLER_URL = "https://raw.githubusercontent.com/p1neappleXpress/OpenFlux/main/deploy/node-install.sh"
+_COOKIE_SERVICES = ("yandex", "mailru", "avito")
+_YDISK_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:153.0) Gecko/20100101 Firefox/153.0"
+_TELEMOST_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36"
 
 _HOST_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.-]{0,126}$")
 _USER_RE = re.compile(r"^[a-zA-Z0-9._-]{1,64}$")
@@ -707,12 +714,482 @@ def _build_transports_cfg(transports: dict) -> list[str]:
     return lines
 
 
+def _clean_cookie_header(raw: str) -> str:
+    val = str(raw or "").strip()
+    if not val:
+        return ""
+    if "\r" in val or "\n" in val:
+        raise ValueError("Некорректный формат Cookie (содержит переносы строк)")
+    if len(val) > 65536:
+        raise ValueError("Строка Cookie слишком длинная (>64 КБ)")
+    return val
+
+
+def _cookie_file_path(service: str) -> Path:
+    svc = (service or "").strip().lower()
+    if svc not in _COOKIE_SERVICES:
+        raise ValueError(f"Неизвестный сервис cookie: {service!r}")
+    return OF_COOKIES_DIR / f"{svc}.txt"
+
+
+def get_service_cookie(service: str) -> str:
+    p = _cookie_file_path(service)
+    if not p.is_file():
+        return ""
+    try:
+        return p.read_text(encoding="utf-8", errors="replace").strip()
+    except Exception:
+        return ""
+
+
+def get_cookie_status() -> dict[str, bool]:
+    return {svc: bool(get_service_cookie(svc)) for svc in _COOKIE_SERVICES}
+
+
+def save_service_cookies(cookies_map: dict) -> dict[str, bool]:
+    if not isinstance(cookies_map, dict):
+        raise ValueError("Ожидался объект cookies")
+    updates: list[tuple[str, str]] = []
+    for svc in _COOKIE_SERVICES:
+        if svc not in cookies_map:
+            continue
+        cleaned = _clean_cookie_header(cookies_map.get(svc) or "")
+        if cleaned:
+            updates.append((svc, cleaned))
+    if updates:
+        OF_COOKIES_DIR.mkdir(parents=True, exist_ok=True)
+        os.chown(OF_COOKIES_DIR, 0, 0)
+        os.chmod(OF_COOKIES_DIR, 0o700)
+        for svc, cleaned in updates:
+            target = _cookie_file_path(svc)
+            tmp = target.with_suffix(".tmp")
+            fd = os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            try:
+                os.write(fd, cleaned.encode("utf-8"))
+            finally:
+                os.close(fd)
+            os.chown(tmp, 0, 0)
+            os.chmod(tmp, 0o600)
+            os.replace(tmp, target)
+    return get_cookie_status()
+
+
+def _safe_doc_slug(channel_name: str = "openflux") -> str:
+    base = re.sub(r"[^a-z0-9_-]+", "-", (channel_name or "openflux").strip().lower()).strip("-_")[:20] or "openflux"
+    return f"{base}-{secrets.token_hex(3)}"
+
+
+def _clean_share_url(raw_url: str, keep_query: bool = False) -> str:
+    parts = urllib.parse.urlsplit(str(raw_url or "").strip())
+    if parts.scheme not in ("http", "https") or not parts.netloc:
+        raise RuntimeError(f"Некорректная ссылка сервиса: {raw_url!r}")
+    if keep_query:
+        return urllib.parse.urlunsplit((parts.scheme, parts.netloc, parts.path, parts.query, ""))
+    return urllib.parse.urlunsplit((parts.scheme, parts.netloc, parts.path.rstrip("/"), "", ""))
+
+
+def _direct_opener() -> urllib.request.OpenerDirector:
+    return urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
+def _create_telemost_conference(cookie: str) -> dict:
+    ck = _clean_cookie_header(cookie)
+    if not ck:
+        raise ValueError("Нет сессии Яндекс — войдите в Яндекс в браузере (через плагин) или вставьте Cookie вручную")
+    opener = _direct_opener()
+    req = urllib.request.Request(
+        "https://cloud-api.yandex.ru/telemost_front/v2/telemost/conferences?next_gen_media_platform_allowed=true",
+        data=b"{}",
+        headers={
+            "Origin": "https://telemost.yandex.ru",
+            "Referer": "https://telemost.yandex.ru/",
+            "Content-Type": "application/json",
+            "Client-Instance-Id": str(uuid.uuid4()),
+            "Idempotency-Key": str(uuid.uuid4()),
+            "X-Telemost-Client-Version": "211.2.0",
+            "User-Agent": _TELEMOST_UA,
+            "Cookie": ck,
+        },
+        method="POST",
+    )
+    try:
+        with opener.open(req, timeout=20) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="replace") or "{}")
+    except urllib.error.HTTPError as e:
+        if e.code in (401, 403):
+            raise ValueError("Яндекс не принял сессию (401/403). Войдите в Яндекс через браузерный плагин или обновите Cookie вручную")
+        body_e = e.read().decode("utf-8", errors="replace")[:200]
+        raise RuntimeError(f"Телемост вернул HTTP {e.code}: {body_e}")
+    except Exception as e:
+        raise RuntimeError(f"Ошибка запроса к Телемосту: {e}")
+
+    raw_uri = str(data.get("uri") or data.get("conference_uri") or data.get("join_url") or data.get("link") or "").strip()
+    if not raw_uri:
+        raise RuntimeError("Телемост не вернул ссылку на конференцию")
+    clean = _clean_share_url(raw_uri, keep_query=False)
+    if not re.match(r"^https://telemost\.yandex\.ru/j/[0-9]{6,32}$", clean):
+        raise RuntimeError(f"Телемост вернул неожиданный адрес: {clean}")
+    return {"url": clean}
+
+
+def _create_mailru_document(channel_name: str, cookie: str) -> dict:
+    ck = _clean_cookie_header(cookie)
+    if not ck:
+        raise ValueError("Нет сессии Mail.ru — войдите в Mail.ru в браузере (через плагин) или вставьте Cookie вручную")
+    opener = _direct_opener()
+    base_headers = {
+        "User-Agent": _CUPS_UA,
+        "Origin": "https://cloud.mail.ru",
+        "Referer": "https://cloud.mail.ru/home",
+        "Cookie": ck,
+    }
+
+    def _post_raw(url: str, data: bytes, extra_headers: dict | None = None) -> dict:
+        hdrs = dict(base_headers)
+        if extra_headers:
+            hdrs.update(extra_headers)
+        req = urllib.request.Request(url, data=data, headers=hdrs, method="POST")
+        try:
+            with opener.open(req, timeout=20) as resp:
+                raw = resp.read().decode("utf-8", errors="replace")
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403):
+                raise ValueError("Mail.ru не принял сессию (401/403). Войдите в Mail.ru через браузерный плагин или обновите Cookie вручную")
+            body_e = e.read().decode("utf-8", errors="replace")[:200]
+            raise RuntimeError(f"Mail.ru ({url.rsplit('/', 1)[-1]}) вернул HTTP {e.code}: {body_e}")
+        try:
+            return json.loads(raw or "{}")
+        except Exception:
+            raise RuntimeError(f"Mail.ru ({url.rsplit('/', 1)[-1]}) вернул не-JSON ответ")
+
+    csrf_json = _post_raw("https://cloud.mail.ru/api/v2/tokens/csrf", b"")
+    token = str(((csrf_json.get("body") or {}).get("token") if isinstance(csrf_json.get("body"), dict) else "") or csrf_json.get("token") or "").strip()
+    if not token:
+        raise ValueError("Не удалось получить CSRF-токен Mail.ru — возможно, сессия истекла (войдите через плагин или обновите Cookie)")
+
+    def _form_post(url: str, params: dict) -> dict:
+        payload = urllib.parse.urlencode({**params, "token": token, "api": "2"}).encode("utf-8")
+        return _post_raw(url, payload, {"Content-Type": "application/x-www-form-urlencoded"})
+
+    # Ensure /openflux folder exists (ignore conflict/exists)
+    try:
+        _form_post("https://cloud.mail.ru/api/v2/folder/add", {"home": "/openflux", "conflict": "strict"})
+    except RuntimeError:
+        pass
+
+    doc_name = f"{_safe_doc_slug(channel_name)}.docx"
+    doc_payload = json.dumps({"home": "/openflux", "name": doc_name, "token": token}).encode("utf-8")
+    doc_json = _post_raw(
+        "https://cloud.mail.ru/api/v4/document/create",
+        doc_payload,
+        {"Content-Type": "application/json", "X-CSRF-Token": token},
+    )
+    doc_body = doc_json.get("body") if isinstance(doc_json.get("body"), dict) else {}
+    doc_home = str(doc_body.get("home") or doc_body.get("path") or doc_json.get("home") or f"/openflux/{doc_name}").strip()
+
+    pub_json = _form_post("https://cloud.mail.ru/api/v2/file/publish", {"home": doc_home})
+    pub_body = pub_json.get("body")
+    if isinstance(pub_body, str):
+        weblink = pub_body.strip()
+    elif isinstance(pub_body, dict):
+        weblink = str(pub_body.get("weblink") or "").strip()
+    else:
+        weblink = str(pub_json.get("weblink") or "").strip()
+    if not weblink:
+        raise RuntimeError("Mail.ru не вернул публичную ссылку (weblink) после file/publish")
+
+    wl_res = _form_post("https://cloud.mail.ru/api/v2/weblinks/writable", {"weblink": weblink})
+    if wl_res.get("status") not in (None, 200):
+        raise RuntimeError(f"Mail.ru weblinks/writable вернул статус {wl_res.get('status')}")
+
+    _form_post("https://cloud.mail.ru/api/v2/r7/edit", {"home": doc_home})
+    clean_wl = weblink.lstrip("/")
+    return {"url": f"https://cloud.mail.ru/public/{clean_wl}"}
+
+
+def _create_vyandex_document(channel_name: str, cookie: str) -> dict:
+    ck = _clean_cookie_header(cookie)
+    if not ck:
+        raise ValueError("Нет сессии Яндекс — войдите в Яндекс в браузере (через плагин) или вставьте Cookie вручную")
+    opener = _direct_opener()
+    base_headers = {
+        "User-Agent": _YDISK_UA,
+        "Cookie": ck,
+    }
+
+    page_req = urllib.request.Request("https://disk.yandex.ru/client/disk", headers=base_headers, method="GET")
+    try:
+        with opener.open(page_req, timeout=20) as resp:
+            final_url = resp.geturl() or ""
+            html = resp.read().decode("utf-8", errors="replace")
+    except urllib.error.HTTPError as e:
+        if e.code in (401, 403):
+            raise ValueError("Яндекс.Диск не принял сессию (401/403). Войдите в Яндекс через браузерный плагин или обновите Cookie вручную")
+        raise RuntimeError(f"Яндекс.Диск вернул HTTP {e.code}")
+    if "passport.yandex" in final_url or "showcaptcha" in final_url:
+        raise ValueError("Яндекс.Диск запросил вход или капчу — войдите в Яндекс в браузере (через плагин) и обновите Cookie")
+
+    m = re.search(r'<script[^>]*id=["\']preloaded-data["\'][^>]*>(.*?)</script>', html, re.S | re.I)
+    if not m:
+        raise ValueError("На странице Яндекс.Диска не найден preloaded-data — проверьте вход в Яндекс через плагин или Cookie")
+    try:
+        cfg = (json.loads(m.group(1).strip()) or {}).get("config") or {}
+    except Exception:
+        raise RuntimeError("Не удалось разобрать preloaded-data со страницы Яндекс.Диска")
+    sk = str(cfg.get("sk") or "").strip()
+    sk_ext = str(cfg.get("skExternal") or "").strip()
+    id_client = str(cfg.get("idClient") or "").strip()
+    if not sk or not sk_ext:
+        raise ValueError("В Яндекс.Диске отсутствуют ключи сессии (sk/skExternal) — войдите в Яндекс через плагин или обновите Cookie")
+
+    def _call(method: str, params: dict):
+        body = json.dumps({
+            "sk": sk,
+            "connection_id": id_client,
+            "apiMethod": method,
+            "requestParams": params,
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            f"https://disk.yandex.ru/models-v2?m={urllib.parse.quote(method, safe='/')}",
+            data=body,
+            headers={
+                **base_headers,
+                "Content-Type": "application/json",
+                "Origin": "https://disk.yandex.ru",
+                "Referer": "https://disk.yandex.ru/client/disk",
+            },
+            method="POST",
+        )
+        try:
+            with opener.open(req, timeout=20) as r:
+                raw = r.read().decode("utf-8", errors="replace")
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403):
+                raise ValueError("Яндекс.Диск отклонил сессию (401/403). Обновите вход через плагин или Cookie")
+            raise RuntimeError(f"{method}: HTTP {e.code}")
+        j = json.loads(raw or "null") if raw else None
+        if isinstance(j, dict) and j.get("error"):
+            err_obj = j["error"]
+            detail = (err_obj.get("title") or err_obj.get("code")) if isinstance(err_obj, dict) else str(err_obj)
+            raise RuntimeError(f"{method}: {detail}")
+        return j
+
+    def _info(path: str) -> dict | None:
+        r = _call("mpfs/bulk-resource-info", {"ids": [path]})
+        return r[0] if isinstance(r, list) and r else None
+
+    folder = _info("/disk/openflux")
+    if not folder:
+        _call("mpfs/mkdir", {"path": "/disk/openflux"})
+    elif folder.get("type") != "dir":
+        raise RuntimeError("На Яндекс.Диске уже есть файл openflux, а нужна папка")
+
+    doc_name = _safe_doc_slug(channel_name)
+    doc_path = f"/disk/openflux/{doc_name}.docx"
+    file_obj = _info(doc_path)
+    if not file_obj:
+        edit_url = (
+            "https://disk.yandex.ru/editnew/docx/disk/openflux?sk="
+            + urllib.parse.quote(sk_ext, safe="")
+            + "&filename="
+            + urllib.parse.quote(doc_name, safe="")
+        )
+        edit_req = urllib.request.Request(edit_url, headers={**base_headers, "Referer": "https://disk.yandex.ru/client/disk"}, method="GET")
+        try:
+            with opener.open(edit_req, timeout=20) as er:
+                er.read()
+        except urllib.error.HTTPError as e:
+            raise RuntimeError(f"Создание документа на Яндекс.Диске вернуло HTTP {e.code}")
+        for _ in range(30):
+            file_obj = _info(doc_path)
+            if file_obj:
+                break
+            time.sleep(0.5)
+
+    if not file_obj or not isinstance(file_obj.get("meta"), dict):
+        raise RuntimeError("Документ не появился на Яндекс.Диске после создания")
+
+    _call("mpfs/set-public", {"path": doc_path, "type": "file", "allowDefaultSettingsAvailable": True})
+    res_id = file_obj["meta"].get("resource_id")
+    if not res_id:
+        raise RuntimeError("У документа Яндекс.Диска отсутствует resource_id")
+    _call("mpfs/office-set-access-state", {"resourceId": res_id, "accessState": "all"})
+
+    file_obj = _info(doc_path)
+    meta = (file_obj or {}).get("meta") or {}
+    share_url = str(meta.get("office_online_sharing_url") or "").strip()
+    if not share_url or meta.get("office_access_state") != "all":
+        raise RuntimeError("Не удалось открыть редактирование документа по ссылке на Яндекс.Диске")
+    return {"url": _clean_share_url(share_url, keep_query=False)}
+
+
+def _create_yandex_board(channel_name: str, cookie: str) -> dict:
+    ck = _clean_cookie_header(cookie)
+    if not ck:
+        raise ValueError("Нет сессии Яндекс — войдите в Яндекс в браузере (через плагин) или вставьте Cookie вручную")
+    doc_name = _safe_doc_slug(channel_name)
+    headers = {"User-Agent": _AVITO_UA, "Cookie": ck}
+    # Reuse a single TLS connection: boards.yandex.ru drops rapid consecutive handshakes.
+    conn = http.client.HTTPSConnection("boards.yandex.ru", 443, timeout=30)
+    try:
+        def _req(method: str, path: str, body: bytes | None = None, extra: dict | None = None) -> tuple[int, str, bytes]:
+            hdrs = dict(headers)
+            if extra:
+                hdrs.update(extra)
+            conn.request(method, path, body=body, headers=hdrs)
+            resp = conn.getresponse()
+            return resp.status, str(resp.getheader("Location") or ""), resp.read()
+
+        st, loc, raw = _req("GET", "/cabinet/")
+        if st in (401, 403) or (st in (301, 302, 303, 307, 308) and "passport.yandex" in loc):
+            raise ValueError("Яндекс.Доски запросили вход (401/403). Войдите в Яндекс через браузерный плагин или обновите Cookie вручную")
+        if st >= 400:
+            raise RuntimeError(f"Яндекс.Доски /cabinet/ вернул HTTP {st}")
+        html = raw.decode("utf-8", errors="replace")
+
+        def _tok(name: str) -> str:
+            m = re.search(name + r"""\s*[=:]\s*["']([^"']+)""", html)
+            return m.group(1) if m else ""
+
+        state = {"csrf": _tok("whiteboard_csrf_token"), "token": _tok("whiteboard_client_token")}
+        if not state["csrf"]:
+            raise ValueError("На странице Яндекс.Досок не найден whiteboard_csrf_token — войдите в Яндекс через плагин или обновите Cookie")
+
+        def _call(action_name: str, payload: dict) -> dict:
+            if state["token"]:
+                payload["token"] = state["token"]
+            payload["csrf"] = state["csrf"]
+            content = base64.b64encode(json.dumps(payload, ensure_ascii=False).encode("utf-8")).decode("ascii")
+            req_body = json.dumps({"action": action_name, "content": content}).encode("utf-8")
+            cst, _, craw = _req(
+                "POST",
+                "/api",
+                body=req_body,
+                extra={
+                    "Content-Type": "application/json",
+                    "Origin": "https://boards.yandex.ru",
+                    "Referer": "https://boards.yandex.ru/cabinet/",
+                },
+            )
+            if cst in (401, 403):
+                raise ValueError("Яндекс.Доски отклонили сессию (401/403). Обновите вход через плагин или Cookie")
+            if cst >= 400:
+                raise RuntimeError(f"Яндекс.Доски ({action_name}) вернул HTTP {cst}")
+            j = json.loads((craw or b"{}").decode("utf-8", errors="replace"))
+            if j.get("csrf"):
+                state["csrf"] = j["csrf"]
+            if j.get("error"):
+                raise RuntimeError(f"Яндекс.Доски ({action_name}): {j['error']}")
+            return j
+
+        board = _call("make-whiteboard", {"name": doc_name, "access_type": 10})
+        bhash = str(board.get("hash") or "").strip()
+        if not bhash:
+            raise RuntimeError("Яндекс.Доски не вернули hash созданной доски")
+        props = dict(board.get("properties") or {})
+        props["guest_mode"] = True
+        props["guest_role"] = 1
+        upd = _call("update-dashboard-presentation", {"media": bhash, "properties": props})
+        if upd.get("result") is not True:
+            raise RuntimeError("Не удалось открыть гостевое редактирование Яндекс.Доски")
+        return {"url": f"https://boards.yandex.ru/whiteboard/?hash={bhash}"}
+    finally:
+        try:
+            conn.close()
+        except Exception:
+            pass
+
+
+def carrier_create(carrier: str, channel_name: str = "openflux", cookie: str = "") -> dict:
+    c = (carrier or "").strip().lower()
+    if c == "cupsonline":
+        packed = create_cups_rooms(8)
+        return {"url": packed, "count": _unpack_rooms_count(packed) or 8}
+    if c == "avito":
+        ck = _clean_cookie_header(cookie) or get_service_cookie("avito")
+        packed = create_avito_rooms(8, ck)
+        return {"url": packed, "count": _unpack_rooms_count(packed) or 0}
+    if c == "telemost":
+        ck = _clean_cookie_header(cookie) or get_service_cookie("yandex")
+        return _create_telemost_conference(ck)
+    if c == "mailru":
+        ck = _clean_cookie_header(cookie) or get_service_cookie("mailru")
+        return _create_mailru_document(channel_name, ck)
+    if c in ("vyandex", "yandex"):
+        ck = _clean_cookie_header(cookie) or get_service_cookie("yandex")
+        return _create_vyandex_document(channel_name, ck)
+    if c == "boards":
+        ck = _clean_cookie_header(cookie) or get_service_cookie("yandex")
+        return _create_yandex_board(channel_name, ck)
+    raise ValueError(f"Неизвестный транспорт для автосоздания: {carrier!r}")
+
+
+def _cookie_header_to_jar(cookie_header: str) -> dict[str, str]:
+    jar: dict[str, str] = {}
+    for part in _clean_cookie_header(cookie_header).split(";"):
+        part = part.strip()
+        if not part or "=" not in part:
+            continue
+        k, v = part.split("=", 1)
+        k = k.strip()
+        if k:
+            jar[k] = v.strip()
+    return jar
+
+
+def vps_set_cookies(server_id: str, channel: str, document_url: str, cookie_header: str = "") -> dict:
+    sid = str(server_id or "").strip()
+    srv = next((x for x in load_servers() if x.get("id") == sid), None)
+    if not srv:
+        raise ValueError(f"Сервер {sid!r} не найден")
+    ch = str(channel or "").strip().lower()
+    if not _CHAN_RE.match(ch):
+        raise ValueError("Некорректное имя канала")
+    doc_url = str(document_url or "").strip()
+    parts = urllib.parse.urlsplit(doc_url)
+    if parts.scheme != "https" or not parts.netloc:
+        raise ValueError(f"Некорректный URL документа: {document_url!r}")
+    svc = "mailru" if "cloud.mail.ru" in parts.netloc.lower() else "yandex"
+    ck_raw = _clean_cookie_header(cookie_header) or get_service_cookie(svc)
+    if not ck_raw:
+        label = "Mail.ru" if svc == "mailru" else "Яндекс"
+        raise ValueError(f"Нет сессии {label} — подхватите её через браузерный плагин или вставьте Cookie вручную")
+    jar = _cookie_header_to_jar(ck_raw)
+    if not jar:
+        raise ValueError("Строка Cookie не содержит пар name=value")
+    payload_json = json.dumps({doc_url: jar}, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    b64 = base64.b64encode(payload_json).decode("ascii")
+    if len(b64) > 65536:
+        raise ValueError("Размер cookies превышает лимит node-install.sh (64 КБ)")
+    h, p, u = validate_ssh_target(srv["host"], srv["port"], srv["user"])
+    pref = _remote_installer_prefix()
+    res = _parse_last_json(
+        ssh_run(h, p, u, pref + 'sh "$NI" set-cookies', stdin_data=f"channel={ch}\ncookies={b64}\n", timeout=45)
+    )
+    if not res.get("ok"):
+        raise RuntimeError(res.get("error") or str(res))
+    return {
+        "ok": True,
+        "channel": ch,
+        "document_url": doc_url,
+        "service": svc,
+        "merged": bool(res.get("merged", False)),
+        "cookie_count": len(jar),
+    }
+
+
 def handle_openflux(action: str, req: dict, lock: threading.Lock) -> dict | None:
     if action == "of_overview":
         pubkey = OF_SSH_PUB.read_text(encoding="utf-8").strip() if OF_SSH_PUB.is_file() else ""
         locals_list = [parse_local_node(d) for d in sorted(OF_NODES_DIR.iterdir()) if d.is_dir()] if OF_NODES_DIR.is_dir() else []
         locals_list = [x for x in locals_list if x]
-        return {"ok": True, "pubkey": pubkey, "servers": load_servers(), "locals": locals_list}
+        return {
+            "ok": True,
+            "pubkey": pubkey,
+            "servers": load_servers(),
+            "locals": locals_list,
+            "cookie_status": get_cookie_status(),
+        }
 
     if action == "of_server_save":
         sid = re.sub(r"[^a-z0-9-]", "-", str(req.get("id") or req.get("name") or req.get("host") or "").lower()).strip("-")[:32]
@@ -883,9 +1360,36 @@ def handle_openflux(action: str, req: dict, lock: threading.Lock) -> dict | None
         if carrier == "cupsonline":
             packed = create_cups_rooms(count)
         elif carrier == "avito":
-            packed = create_avito_rooms(count, cookies)
+            packed = create_avito_rooms(count, cookies or get_service_cookie("avito"))
         else:
             raise ValueError(f"Генерация комнат поддерживается только для cupsonline и avito (получено: {carrier!r})")
         return {"ok": True, "carrier": carrier, "rooms": packed, "count": _unpack_rooms_count(packed) or 0}
+
+    if action == "of_cookies_save":
+        raw_map = req.get("cookies") if isinstance(req.get("cookies"), dict) else req
+        with lock:
+            status = save_service_cookies(raw_map)
+        return {"ok": True, "cookie_status": status}
+
+    if action == "of_carrier_create":
+        carrier = str(req.get("carrier") or "").strip().lower()
+        channel_name = str(req.get("channel_name") or req.get("channel") or "openflux").strip()
+        cookie = str(req.get("cookie") or "").strip()
+        res = carrier_create(carrier, channel_name=channel_name, cookie=cookie)
+        if cookie and req.get("save_cookie", True):
+            svc = "mailru" if carrier == "mailru" else ("avito" if carrier == "avito" else ("yandex" if carrier in ("telemost", "boards", "vyandex", "yandex") else ""))
+            if svc:
+                with lock:
+                    save_service_cookies({svc: cookie})
+        return {"ok": True, "carrier": carrier, **res, "cookie_status": get_cookie_status()}
+
+    if action == "of_vps_set_cookies":
+        sid = str(req.get("server_id") or "").strip()
+        channel = str(req.get("channel") or "").strip().lower()
+        doc_url = str(req.get("document_url") or req.get("url") or "").strip()
+        ck_hdr = str(req.get("cookie_header") or req.get("cookie") or "").strip()
+        with lock:
+            res = vps_set_cookies(sid, channel, doc_url, ck_hdr)
+        return res
 
     return None

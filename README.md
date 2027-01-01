@@ -1,7 +1,7 @@
 # MihomoCraze
 
 [![GitHub](https://img.shields.io/badge/GitHub-region39%2Fmihomocraze-181717?logo=github)](https://github.com/region39/mihomocraze)
-[![Release](https://img.shields.io/badge/Release-v1.1.1-2563eb)](https://github.com/region39/mihomocraze/releases/tag/v1.1.1)
+[![Release](https://img.shields.io/badge/Release-v1.2.0-2563eb)](https://github.com/region39/mihomocraze/releases/tag/v1.2.0)
 [![Core](https://img.shields.io/badge/Core-MetaCubeX%2Fmihomo-0e6f86)](https://github.com/MetaCubeX/mihomo)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0ca678.svg)](LICENSE)
 
@@ -65,6 +65,23 @@
 - **Генератор ссылок `openflux://` и оффлайн QR:** встроенный вызов `openflux --make-link` + генерация SVG QR-кода локально через `qrencode` (секреты не покидают LAN), а также ручной импорт сторонних ссылок `openflux://v1/...`.
 - **Динамические сеты `nftables`:** `openflux_ssh` и `openflux_direct` обновляются через `nft add/flush element` без `systemctl reload nftables` и без перезапуска Docker.
 
+### 7. Нативные приложения: браузерный плагин MihomoCraze
+![Браузерный плагин MihomoCraze — инспектор маршрута и мост OpenFlux](assets/mihomocraze-extension.png)
+
+В боковом меню панели появился раздел **«Плагин для Chrome»** с прямой загрузкой архива (`GET /api/extension/download` → `mihomocraze-extension.zip`, работает в Chrome, Edge и Яндекс.Браузере). Расширение выполняет две задачи без установки дополнительных программ и без встроенного Chromium:
+
+1. **Инспектор маршрута текущей вкладки** — открываешь любой сайт и в боковой панели браузера сразу видишь, через какой DNS, правило Mihomo, туннель WG/AWG или `DIRECT` открываются запросы страницы, время ответа и ошибки.
+2. **Мост для OpenFlux в 1 клик** — связывает локальную веб-панель с твоим обычным браузером (где ты уже вошёл в Яндекс, Mail.ru и Avito):
+   - кнопка **«Создать»** рядом с каждым носителем (`boards`, `vyandex`, `mailru`, `telemost`, `cupsonline`, `avito`) создаёт конференцию, доску, документ или набор комнат прямо через живую сессию браузера (с прозрачным fallback на шлюз);
+   - кнопка **«Передать вход на VPS»** на карточках каналов с документами Яндекса/Mail.ru отправляет актуальные cookies на VPS через `node-install.sh set-cookies`;
+   - при необходимости сессии сохраняются на шлюзе в `/etc/openflux/cookies/` (`0700`/`0600`, владелец `root`); API и `of_overview` отдают только булев статус (`активна` / `не настроена`) и **никогда не возвращают значения cookie**.
+
+**Установка (4 шага):**
+1. Открой вкладку **«Плагин для Chrome»** в панели → **«Скачать плагин (.zip)»** и распакуй архив в папку.
+2. Перейди в расширения: `chrome://extensions` (Edge: `edge://extensions`, Яндекс.Браузер: `browser://extensions`).
+3. Включи **«Режим разработчика»**.
+4. Нажми **«Загрузить распакованное расширение»**, выбери папку с `manifest.json` и обнови вкладку панели — статус сменится на **«Плагин подключён в браузере»**.
+
 ---
 
 ## Архитектура безопасности
@@ -105,7 +122,13 @@ mihomocraze/
 ├── app.py                              # Бэкенд и HTTP API (Python stdlib, без зависимостей)
 ├── index.html                          # Весь интерфейс (single-file HTML/CSS/JS)
 ├── wan_helper.py                       # Root-хелпер правки PPPoE/DNS/OpenFlux через Unix-сокет (валидация, бэкапы, откат)
-├── openflux_helper.py                  # Оркестрация VPS и локальных клиентов OpenFlux по SSH / SOCKS5 + QR
+├── openflux_helper.py                  # Оркестрация VPS и локальных клиентов OpenFlux по SSH / SOCKS5 + QR + носители
+├── extension/                          # Браузерный плагин (инспектор маршрута + мост OpenFlux для Chrome/Edge/Я.Браузера)
+│   ├── manifest.json                   # MV3-манифест расширения
+│   ├── background.js                   # Сбор маршрутов вкладок и мост создания носителей/cookies
+│   ├── panel_bridge.js                 # Content-script мост postMessage между панелью и расширением
+│   ├── sidepanel.html / .css / .js     # Боковая панель инспектора маршрута страницы
+│   └── icons/                          # Иконки расширения (16–128 px)
 ├── scripts/
 │   ├── sync-lan-dhcp.py                # Безопасный генератор lan-dhcp.conf для systemd.path
 │   ├── dnsmasq-fingerprint.py          # Запись DHCP Option 55 / hostname для детектора устройств
@@ -131,7 +154,8 @@ mihomocraze/
 │   ├── device-names.example.json       # Пример карты MAC → имя
 │   └── dhcp-reservations.example.json  # Пример файла закреплений
 └── assets/
-    └── mihomocraze-features.jpg        # Обложка преимуществ
+    ├── mihomocraze-features.jpg        # Обложка преимуществ
+    └── mihomocraze-extension.png       # Промо-иллюстрация браузерного плагина
 ```
 
 ---
@@ -142,6 +166,7 @@ mihomocraze/
    ```bash
    sudo mkdir -p /opt/mihomo-panel /etc/mihomo/panel
    sudo cp app.py index.html wan_helper.py openflux_helper.py /opt/mihomo-panel/
+   sudo cp -r extension assets /opt/mihomo-panel/
    sudo cp scripts/sync-lan-dhcp.py scripts/dnsmasq-fingerprint.py /usr/local/sbin/
    sudo cp scripts/wan-alt-ctl.sh scripts/wan-alt-hook.sh /usr/local/sbin/
    sudo chmod 700 /usr/local/sbin/sync-lan-dhcp.py /usr/local/sbin/dnsmasq-fingerprint.py \

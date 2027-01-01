@@ -1,0 +1,53 @@
+{
+  "manifest_version": 3,
+  "name": "MihomoCraze — Маршрут страницы",
+  "version": "1.1.0",
+  "description": "Наглядный маршрут текущей вкладки браузера через DNS, правила Mihomo, туннель WG/AWG и внешний канал шлюза.",
+  "permissions": [
+    "tabs",
+    "webRequest",
+    "webNavigation",
+    "sidePanel",
+    "storage",
+    "cookies"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "http://192.168.1.107:9091/*",
+        "http://127.0.0.1:9091/*",
+        "http://localhost:9091/*",
+        "http://*.lan:9091/*",
+        "http://*.lan/*"
+      ],
+      "js": [
+        "panel_bridge.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "action": {
+    "default_title": "Маршрут страницы (MihomoCraze)",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

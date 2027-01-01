@@ -346,6 +346,7 @@ tr.dev-drawer-row>td{padding:0 12px 12px;background:#f4faf7;border-bottom:1px so
   .tabs.side-nav::-webkit-scrollbar{display:none}
   .tabs.side-nav .tab{width:auto;flex:none;border-left:0;border-bottom:2px solid transparent;border-radius:7px;padding:7px 10px;font-size:12.5px;min-height:36px;white-space:nowrap;scroll-snap-align:start}
   .tabs.side-nav .tab.active{border-bottom-color:var(--accent)}
+  .nav-group-lbl{display:none}
   .dev-drawer-grid{grid-template-columns:1fr}
   tr.dev-drawer-row{display:block}
   tr.dev-drawer-row>td{display:block !important;padding:0 8px 10px !important}
@@ -444,6 +445,25 @@ tr.dev-drawer-row>td{padding:0 12px 12px;background:#f4faf7;border-bottom:1px so
 .of-input-row input{flex:1;min-width:0}
 .of-hint{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.35}
 .of-err{margin-top:8px;color:var(--danger);font-size:12.5px}
+.nav-group-lbl{margin:10px 8px 4px;padding-top:10px;border-top:1px solid var(--line-soft);font:700 10.5px/1.2 var(--font-sans,system-ui,sans-serif);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.of-sess-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.of-sess-pills{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.of-sess-item{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink)}
+.of-sess-details{margin-top:10px;padding-top:10px;border-top:1px solid var(--line-soft)}
+.of-sess-details summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--muted);user-select:none}
+.of-sess-details[open] summary{color:var(--ink);margin-bottom:10px}
+a.btn{text-decoration:none}
+.ext-hero-wrap{margin-bottom:16px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--surface-sub)}
+.ext-hero-img{display:block;width:100%;height:auto;max-height:420px;object-fit:cover}
+.ext-feat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin:14px 0}
+.ext-feat-card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--surface-sub)}
+.ext-feat-card h4{margin:0 0 6px;font-size:14px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:7px}
+.ext-feat-card p{margin:0;font-size:13px;line-height:1.5;color:var(--muted)}
+.ext-cta-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0}
+.ext-steps{margin:10px 0 0;padding-left:20px;font-size:13px;line-height:1.65;color:var(--ink)}
+.ext-steps li{margin-bottom:6px}
+.ext-steps code{font-size:12px;padding:1px 5px;border-radius:5px;background:var(--surface-sub);border:1px solid var(--line)}
+.ext-status-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 </style>
 </head>
 <body>
@@ -484,6 +504,8 @@ tr.dev-drawer-row>td{padding:0 12px 12px;background:#f4faf7;border-bottom:1px so
     <button class="tab" type="button" role="tab" data-tab="trace" title="Проверка маршрута: куда пойдёт домен или IP"><span class="tab-lbl"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span>Проверка маршрута</span></span></button>
     <button class="tab" type="button" role="tab" data-tab="wan" title="Подключение WAN (PPPoE): просмотр и редактирование, импорт/экспорт"><span class="tab-lbl"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span>Подключение WAN</span></span></button>
     <button class="tab" type="button" role="tab" data-tab="dns" title="DNS: dnsmasq и dnscrypt-proxy DoH, серверы и пересылки, импорт/экспорт"><span class="tab-lbl"><svg class="ico" viewBox="0 0 24 24"><path d="M12 2 4 6v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V6l-8-4Z"/></svg><span>DNS</span></span></button>
+    <div class="nav-group-lbl" role="presentation">Нативные приложения</div>
+    <button class="tab" type="button" role="tab" data-tab="extension" title="Браузерный плагин MihomoCraze для Chrome, Edge и Яндекс.Браузера: маршрут страницы и OpenFlux в 1 клик"><span class="tab-lbl"><svg class="ico" viewBox="0 0 24 24"><path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.23 8.77c.24-.24.581-.353.917-.303.515.077.877.528 1.073 1.01a2.5 2.5 0 1 0 3.259-3.259c-.482-.196-.933-.558-1.01-1.073-.05-.336.062-.676.303-.917l1.525-1.525A2.402 2.402 0 0 1 12 1.998c.617 0 1.234.236 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.968a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z"/></svg><span>Плагин для Chrome</span></span></button>
   </nav>
   <div class="main-col">
   <section class="wan-card" id="wanCard" aria-label="WAN PPPoE и TPROXY">
@@ -1465,6 +1487,42 @@ tr.dev-drawer-row>td{padding:0 12px 12px;background:#f4faf7;border-bottom:1px so
 
     <div class="of-card">
       <div class="of-head">
+        <h3>Сессии браузера (для генерации в 1 клик)</h3>
+        <span class="badge badge-idle" id="ofExtBridgeHint">плагин: проверяю…</span>
+      </div>
+      <div class="of-sess-bar">
+        <div class="of-sess-pills">
+          <span class="of-sess-item">Яндекс: <span class="badge badge-idle" id="ofCkYandex">не настроена</span></span>
+          <span class="of-sess-item">Mail.ru: <span class="badge badge-idle" id="ofCkMailru">не настроена</span></span>
+          <span class="of-sess-item">Avito: <span class="badge badge-idle" id="ofCkAvito">не настроена</span></span>
+        </div>
+        <button class="btn btn-sm btn-primary" id="btnOfGrabCookies" type="button">Подхватить из браузера (через плагин)</button>
+      </div>
+      <details class="of-sess-details" id="ofManualCookieDetails">
+        <summary>Вставить Cookie вручную (если плагин не установлен)</summary>
+        <div class="of-grid">
+          <div class="field">
+            <label for="ofCkInputYandex">Яндекс Cookie</label>
+            <input id="ofCkInputYandex" type="password" autocomplete="off" spellcheck="false" placeholder="Session_id=...; yandexuid=...">
+          </div>
+          <div class="field">
+            <label for="ofCkInputMailru">Mail.ru Cookie</label>
+            <input id="ofCkInputMailru" type="password" autocomplete="off" spellcheck="false" placeholder="Mpop=...; sdcs=...">
+          </div>
+          <div class="field">
+            <label for="ofCkInputAvito">Avito Cookie</label>
+            <input id="ofCkInputAvito" type="password" autocomplete="off" spellcheck="false" placeholder="sessid=...; ...">
+          </div>
+        </div>
+        <div class="form-foot">
+          <span class="muted">Сохраняются в /etc/openflux/cookies (root 0600); значения наружу никогда не отдаются</span>
+          <button class="btn btn-sm btn-primary" id="btnOfSaveCookies" type="button">Сохранить Cookie на шлюзе</button>
+        </div>
+      </details>
+    </div>
+
+    <div class="of-card">
+      <div class="of-head">
         <h3>Удалённые VPS и каналы (SSH)</h3>
         <span class="muted">Забирает каналы, генерит ссылки openflux:// + QR и обновляет носители</span>
       </div>
@@ -1497,6 +1555,67 @@ tr.dev-drawer-row>td{padding:0 12px 12px;background:#f4faf7;border-bottom:1px so
       <div class="form-foot">
         <span class="muted">Поднимет openflux-client@&lt;имя&gt; на свободном порту 127.0.0.1:108x и добавит в Mihomo</span>
         <button class="btn btn-primary" id="btnOfManualConnect" type="button">Подключить по ссылке</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="pane" id="pane-extension" role="tabpanel">
+    <div class="section-bar">
+      <h2>
+        <svg class="ico" viewBox="0 0 24 24"><path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.23 8.77c.24-.24.581-.353.917-.303.515.077.877.528 1.073 1.01a2.5 2.5 0 1 0 3.259-3.259c-.482-.196-.933-.558-1.01-1.073-.05-.336.062-.676.303-.917l1.525-1.525A2.402 2.402 0 0 1 12 1.998c.617 0 1.234.236 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.968a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z"/></svg>
+        Плагин для Chrome, Edge и Яндекс.Браузера
+      </h2>
+      <div class="section-bar-actions">
+        <button class="btn" id="btnExtCheck" type="button">Проверить подключение</button>
+        <a class="btn btn-primary" href="/api/extension/download" download="mihomocraze-extension.zip">Скачать плагин (.zip)</a>
+      </div>
+    </div>
+
+    <div class="of-card">
+      <div class="ext-status-line">
+        <span class="badge badge-idle" id="extBridgePill">проверяю плагин…</span>
+        <span class="muted" id="extBridgeMeta"></span>
+      </div>
+      <div class="ext-hero-wrap" id="extHeroWrap">
+        <img class="ext-hero-img" src="/assets/mihomocraze-extension.png" alt="Браузерный плагин MihomoCraze: инспектор маршрута и мост OpenFlux" onerror="document.getElementById('extHeroWrap')?.classList.add('hidden')">
+      </div>
+
+      <h3>Зачем нужен плагин и как он работает</h3>
+      <p class="muted" style="margin:6px 0 0;font-size:13.5px;line-height:1.55">
+        Небольшое расширение для твоего обычного браузера. Ничего лишнего ставить на компьютер не нужно — оно работает прямо рядом с панелью Mihomo и только в твоей локальной сети.
+      </p>
+
+      <div class="ext-feat-grid">
+        <div class="ext-feat-card">
+          <h4>1. Показывает, как открывается любой сайт</h4>
+          <p>Открываешь страницу, нажимаешь иконку плагина — сразу видно, пошёл сайт напрямую или через туннель, по какому правилу шлюза и где возникла ошибка или задержка.</p>
+        </div>
+        <div class="ext-feat-card">
+          <h4>2. Создаёт ссылки OpenFlux в 1 клик</h4>
+          <p>Соединяет панель Mihomo с твоим браузером (где ты уже вошёл в Яндекс, Mail.ru и Avito). Нажимаешь «Создать» — и плагин сам делает звонок Телемоста, доску или документ и при необходимости передаёт вход на сервер без встроенных браузеров.</p>
+        </div>
+      </div>
+
+      <div class="ext-cta-row">
+        <a class="btn btn-primary" href="/api/extension/download" download="mihomocraze-extension.zip">Скачать плагин (.zip)</a>
+        <button class="btn" id="btnExtGoOpenflux" type="button">Перейти в OpenFlux</button>
+        <span class="muted">Подходит для Chrome, Edge и Яндекс.Браузера</span>
+      </div>
+    </div>
+
+    <div class="of-card">
+      <div class="of-head">
+        <h3>Установка за 1 минуту (4 шага)</h3>
+        <span class="muted">Без магазина расширений</span>
+      </div>
+      <ol class="ext-steps">
+        <li>Нажми <b>«Скачать плагин (.zip)»</b> и распакуй архив в удобную папку (чтобы внутри лежал файл <code>manifest.json</code>).</li>
+        <li>Открой страницу расширений: в Chrome — <code>chrome://extensions</code>, в Edge — <code>edge://extensions</code>, в Яндекс.Браузере — <code>browser://extensions</code>.</li>
+        <li>Включи <b>«Режим разработчика»</b> (переключатель в правом верхнем углу).</li>
+        <li>Нажми <b>«Загрузить распакованное расширение»</b> и выбери эту папку. После этого обнови страницу панели — статус сверху станет зелёным: <b>«Плагин подключён в браузере»</b>.</li>
+      </ol>
+      <div class="wan-note" style="margin-top:12px">
+        <b>Приватность:</b> расширение общается только с твоим шлюзом в локальной сети. Логины и пароли никуда не отправляются — передаются только рабочие cookies нужных сервисов, когда ты сам нажимаешь «Подхватить», «Создать» или «Передать вход на VPS».
       </div>
     </div>
   </section>
@@ -1628,6 +1747,23 @@ tr.dev-drawer-row>td{padding:0 12px 12px;background:#f4faf7;border-bottom:1px so
         <ul class="help-list">
           <li><b>Серверы</b> — <span><code>1.1.1.1</code>, <code>9.9.9.9</code>, <code>8.8.8.8</code> автоматически уходят в DoH через <code>dnscrypt-proxy</code>; остальные IPv4 — напрямую через <code>dnsmasq</code>.</span></li>
           <li><b>Валидация</b> — <span>при сохранении проверяются <code>dnsmasq --test</code>, <code>dnscrypt-proxy -check</code> и резолв <code>example.com</code>; при ошибке срабатывает откат.</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="help-section" data-help-tab="extension">
+      <div class="help-block">
+        <h3>Плагин для браузера</h3>
+        <ul class="help-list">
+          <li><b>Инспектор маршрута</b> — <span>показывает по текущей вкладке, через какой DNS, правило Mihomo и туннель (или напрямую) идут домены страницы.</span></li>
+          <li><b>Мост OpenFlux</b> — <span>позволяет панели создавать звонки Телемоста, доски и документы от твоего браузера в 1 клик, без установки лишних программ.</span></li>
+        </ul>
+      </div>
+      <div class="help-block">
+        <h3>Если статус «Не обнаружен»</h3>
+        <ul class="help-list">
+          <li><span>Убедись, что папка с <code>manifest.json</code> загружена через «Режим разработчика», затем обнови вкладку панели (<code>F5</code>).</span></li>
+          <li><span>Панель работает и без плагина — в разделе OpenFlux можно вставить Cookie вручную.</span></li>
         </ul>
       </div>
     </div>
@@ -4439,11 +4575,19 @@ document.getElementById('dnsImportFile')?.addEventListener('change', (ev) => {
 
 
 
-// ---- OpenFlux tab UI ----
+// ---- OpenFlux tab UI & Chrome extension bridge ----
 (() => {
   const $id = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  let ofState = { pubkey: '', servers: [], locals: [], scans: {} };
+  let ofState = {
+    pubkey: '',
+    servers: [],
+    locals: [],
+    scans: {},
+    cookie_status: { yandex: false, mailru: false, avito: false },
+  };
+  let extState = { connected: false, version: '', services: { yandex: false, mailru: false, avito: false } };
+  let bridgeSeq = 0;
 
   function ofToast(msg, kind = 'ok') {
     const el = $id('toast');
@@ -4464,6 +4608,117 @@ document.getElementById('dnsImportFile')?.addEventListener('change', (ev) => {
     const j = await r.json().catch(() => ({ ok: false, error: 'HTTP ' + r.status }));
     if (!r.ok || j.ok === false) throw new Error(j.error || ('HTTP ' + r.status));
     return j;
+  }
+
+  function extBridge(action, extra = {}, timeoutMs = 15000) {
+    return new Promise((resolve, reject) => {
+      const id = 'mc-' + Date.now().toString(36) + '-' + (++bridgeSeq);
+      let done = false;
+      const timer = setTimeout(() => {
+        if (done) return;
+        done = true;
+        window.removeEventListener('message', onMsg);
+        reject(new Error('extension_timeout'));
+      }, timeoutMs);
+      function onMsg(ev) {
+        if (ev.source !== window) return;
+        const d = ev.data;
+        if (!d || typeof d !== 'object' || d.source !== 'mc-ext' || d.id !== id) return;
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        window.removeEventListener('message', onMsg);
+        resolve(d);
+      }
+      window.addEventListener('message', onMsg);
+      window.postMessage(
+        {
+          source: 'mc-panel',
+          id,
+          action,
+          carrier: extra.carrier,
+          channelName: extra.channelName,
+        },
+        window.location.origin
+      );
+    });
+  }
+
+  function renderExtensionStatus() {
+    const pill = $id('extBridgePill');
+    const meta = $id('extBridgeMeta');
+    const hint = $id('ofExtBridgeHint');
+    if (extState.connected) {
+      const svc = extState.services || {};
+      const activeSvcs = [];
+      if (svc.yandex) activeSvcs.push('Яндекс');
+      if (svc.mailru) activeSvcs.push('Mail.ru');
+      if (svc.avito) activeSvcs.push('Avito');
+      if (pill) {
+        pill.className = 'badge badge-ok';
+        pill.textContent = 'Плагин подключён в браузере' + (extState.version ? ' · v' + extState.version : '');
+      }
+      if (meta) {
+        meta.textContent = activeSvcs.length
+          ? 'Обнаружены сессии в браузере: ' + activeSvcs.join(', ')
+          : 'Плагин активен, но сессии Яндекс/Mail.ru/Avito в этом браузере пока не найдены';
+      }
+      if (hint) {
+        hint.className = 'badge badge-ok';
+        hint.textContent = 'плагин подключён' + (extState.version ? ' v' + extState.version : '');
+      }
+    } else {
+      if (pill) {
+        pill.className = 'badge badge-idle';
+        pill.textContent = 'Не обнаружен — скачай и установи по инструкции';
+      }
+      if (meta) meta.textContent = '';
+      if (hint) {
+        hint.className = 'badge badge-idle';
+        hint.textContent = 'плагин не обнаружен';
+      }
+    }
+  }
+
+  function renderCookieStatus() {
+    const cs = ofState.cookie_status || {};
+    const map = [
+      ['ofCkYandex', Boolean(cs.yandex)],
+      ['ofCkMailru', Boolean(cs.mailru)],
+      ['ofCkAvito', Boolean(cs.avito)],
+    ];
+    map.forEach(([id, active]) => {
+      const el = $id(id);
+      if (!el) return;
+      el.className = 'badge ' + (active ? 'badge-ok' : 'badge-idle');
+      el.textContent = active ? 'активна' : 'не настроена';
+    });
+  }
+
+  async function detectExtension() {
+    try {
+      const resp = await extBridge('ping', {}, 600);
+      if (resp && resp.ok) {
+        extState = {
+          connected: true,
+          version: String(resp.version || ''),
+          services: resp.services || { yandex: false, mailru: false, avito: false },
+        };
+      } else {
+        extState = { connected: false, version: '', services: { yandex: false, mailru: false, avito: false } };
+      }
+    } catch (_) {
+      extState = { connected: false, version: '', services: { yandex: false, mailru: false, avito: false } };
+    }
+    renderExtensionStatus();
+    return extState.connected;
+  }
+
+  function cookieServiceForCarrier(carrier) {
+    if (carrier === 'mailru') return 'mailru';
+    if (carrier === 'avito') return 'avito';
+    if (carrier === 'boards' || carrier === 'vyandex' || carrier === 'yandex' || carrier === 'telemost') return 'yandex';
+    return '';
   }
 
   async function showQrModal(title, link) {
@@ -4519,30 +4774,43 @@ document.getElementById('dnsImportFile')?.addEventListener('change', (ev) => {
     return `
       <div class="field">
         <label>Яндекс.Доска (boards)</label>
-        <input type="text" data-of-tr="boards" value="${esc(trMap.boards || '')}" placeholder="https://boards.yandex.ru/whiteboard/?hash=...">
+        <div class="of-input-row">
+          <input type="text" data-of-tr="boards" value="${esc(trMap.boards || '')}" placeholder="https://boards.yandex.ru/whiteboard/?hash=...">
+          <button class="btn btn-sm" type="button" data-of-act="gen-carrier" data-carrier="boards" title="Создать Яндекс.Доску (через плагин или сохранённую сессию)">Создать</button>
+        </div>
       </div>
       <div class="field">
         <label>Яндекс.Документ Volga (vyandex)</label>
-        <input type="text" data-of-tr="vyandex" value="${esc(trMap.vyandex || '')}" placeholder="https://docs.yandex.ru/edit/d/...">
+        <div class="of-input-row">
+          <input type="text" data-of-tr="vyandex" value="${esc(trMap.vyandex || '')}" placeholder="https://docs.yandex.ru/edit/d/...">
+          <button class="btn btn-sm" type="button" data-of-act="gen-carrier" data-carrier="vyandex" title="Создать документ на Яндекс.Диске и открыть редактирование по ссылке">Создать</button>
+        </div>
       </div>
       <div class="field">
         <label>Яндекс.Документ WS (yandex)</label>
         <input type="text" data-of-tr="yandex" value="${esc(trMap.yandex || '')}" placeholder="https://docs.yandex.ru/edit/d/... или /i/...">
+        <div class="of-hint">Использует ссылку документа Яндекс.Диска (можно скопировать из Volga выше)</div>
       </div>
       <div class="field">
         <label>Mail.ru документ (mailru)</label>
-        <input type="text" data-of-tr="mailru" value="${esc(trMap.mailru || '')}" placeholder="https://cloud.mail.ru/public/...">
+        <div class="of-input-row">
+          <input type="text" data-of-tr="mailru" value="${esc(trMap.mailru || '')}" placeholder="https://cloud.mail.ru/public/...">
+          <button class="btn btn-sm" type="button" data-of-act="gen-carrier" data-carrier="mailru" title="Создать документ в Облаке Mail.ru и открыть доступ на запись">Создать</button>
+        </div>
       </div>
       <div class="field">
         <label>Яндекс.Телемост (telemost)</label>
-        <input type="text" data-of-tr="telemost" value="${esc(trMap.telemost || '')}" placeholder="https://telemost.yandex.ru/j/...">
+        <div class="of-input-row">
+          <input type="text" data-of-tr="telemost" value="${esc(trMap.telemost || '')}" placeholder="https://telemost.yandex.ru/j/...">
+          <button class="btn btn-sm" type="button" data-of-act="gen-carrier" data-carrier="telemost" title="Создать конференцию Телемоста">Создать</button>
+        </div>
         <div class="of-hint">Только SOCKS5 (.107 / ПК); на iOS/Android в режиме TUN не работает</div>
       </div>
       <div class="field">
         <label>cups.online (cupsonline)</label>
         <div class="of-input-row">
           <input type="text" data-of-tr="cupsonline" value="${esc(trMap.cupsonline || '')}" placeholder="packed-строка или UUID комнат">
-          <button class="btn btn-sm" type="button" data-of-act="gen-rooms" data-carrier="cupsonline" title="Автоматически создать 8 комнат cups.online">Создать</button>
+          <button class="btn btn-sm" type="button" data-of-act="gen-carrier" data-carrier="cupsonline" title="Автоматически создать 8 комнат cups.online">Создать</button>
         </div>
         <div class="of-hint">Анонимно: нажми «Создать» или вставь ссылки ?room=...</div>
       </div>
@@ -4550,9 +4818,9 @@ document.getElementById('dnsImportFile')?.addEventListener('change', (ev) => {
         <label>Avito Code (avito)</label>
         <div class="of-input-row">
           <input type="text" data-of-tr="avito" value="${esc(trMap.avito || '')}" placeholder="packed-строка или ссылки/ID комнат">
-          <button class="btn btn-sm" type="button" data-of-act="gen-rooms" data-carrier="avito" title="Создать комнаты code.avito.ru (потребуются cookies Avito)">Создать</button>
+          <button class="btn btn-sm" type="button" data-of-act="gen-carrier" data-carrier="avito" title="Создать комнаты code.avito.ru (нужна сессия Avito)">Создать</button>
         </div>
-        <div class="of-hint">Для генерации нужны cookies с code.avito.ru или готовые ID</div>
+        <div class="of-hint">Нужна сессия Avito (через плагин / Cookie выше) или готовые ID</div>
       </div>
     `;
   }
@@ -4566,8 +4834,28 @@ document.getElementById('dnsImportFile')?.addEventListener('change', (ev) => {
     return out;
   }
 
+  function renderPushCookieButtons(sid, ch, transports) {
+    const docs = (transports || []).filter(t => t && t.url && (t.type === 'vyandex' || t.type === 'yandex' || t.type === 'mailru'));
+    if (!docs.length) return '';
+    const byUrl = [];
+    const seen = new Set();
+    docs.forEach(t => {
+      if (seen.has(t.url)) return;
+      seen.add(t.url);
+      byUrl.push(t);
+    });
+    return byUrl.map(t => {
+      const label = byUrl.length === 1
+        ? 'Передать вход на VPS'
+        : `Передать вход (${t.type === 'mailru' ? 'Mail.ru' : 'Яндекс'})`;
+      return `<button class="btn btn-sm" data-of-act="push-cookies" data-sid="${esc(sid)}" data-ch="${esc(ch)}" data-carrier="${esc(t.type)}" data-url="${esc(t.url)}" title="Отправить cookies для ${esc(t.url)} на VPS (set-cookies)">${esc(label)}</button>`;
+    }).join('');
+  }
+
   function renderOpenflux() {
-    if ($id('ofPubkeyCode')) $id('ofPubkeyCode').textContent = ofState.pubkey || 'не найден /etc/openflux/ssh/SSH-ключа шлюза';
+    if ($id('ofPubkeyCode')) $id('ofPubkeyCode').textContent = ofState.pubkey || 'SSH-ключ шлюза не найден';
+    renderCookieStatus();
+    renderExtensionStatus();
 
     const srvBox = $id('ofServersList');
     if (!ofState.servers.length) {
@@ -4597,11 +4885,12 @@ document.getElementById('dnsImportFile')?.addEventListener('change', (ev) => {
                 <div class="of-acts">
                   <button class="btn btn-sm btn-primary" data-of-act="connect-ch" data-sid="${esc(s.id)}" data-ch="${esc(c.channel)}">Подключить в Mihomo</button>
                   <button class="btn btn-sm" data-of-act="edit-tr" data-sid="${esc(s.id)}" data-ch="${esc(c.channel)}">Носители</button>
+                  ${renderPushCookieButtons(s.id, c.channel, c.transports)}
                   ${c.link ? `<button class="btn btn-sm" data-of-act="qr" data-title="${esc(s.name + ' / ' + c.channel)}" data-link="${esc(c.link)}">Ссылка / QR</button>` : ''}
                   <button class="btn btn-sm btn-danger" data-of-act="rm-ch" data-sid="${esc(s.id)}" data-ch="${esc(c.channel)}">Удалить с VPS</button>
                 </div>
               </div>
-              <div class="of-subform hidden" data-of-trbox="${esc(s.id + ':' + c.channel)}">
+              <div class="of-subform hidden" data-of-trbox="${esc(s.id + ':' + c.channel)}" data-of-ch="${esc(c.channel)}">
                 <div class="of-grid">
                   ${renderTransportFieldsHtml(trMap)}
                 </div>
@@ -4685,7 +4974,9 @@ document.getElementById('dnsImportFile')?.addEventListener('change', (ev) => {
       ofState.pubkey = res.pubkey || '';
       ofState.servers = res.servers || [];
       ofState.locals = res.locals || [];
+      if (res.cookie_status) ofState.cookie_status = res.cookie_status;
       renderOpenflux();
+      detectExtension();
       if (autoScanFirst && ofState.servers.length && !Object.keys(ofState.scans).length) {
         scanVps(ofState.servers[0].id);
       }
@@ -4707,6 +4998,77 @@ document.getElementById('dnsImportFile')?.addEventListener('change', (ev) => {
   }
 
   document.querySelector('.tab[data-tab="openflux"]')?.addEventListener('click', () => loadOpenfluxOverview(true));
+  document.querySelector('.tab[data-tab="extension"]')?.addEventListener('click', () => detectExtension());
+  $id('btnExtCheck')?.addEventListener('click', async () => {
+    const ok = await detectExtension();
+    ofToast(ok ? 'Плагин подключён в браузере' : 'Плагин не обнаружен — установи по инструкции и обнови вкладку', ok ? 'ok' : 'err');
+  });
+  $id('btnExtGoOpenflux')?.addEventListener('click', () => {
+    document.querySelector('.tab[data-tab="openflux"]')?.click();
+  });
+  detectExtension();
+
+  $id('btnOfGrabCookies')?.addEventListener('click', async () => {
+    const btn = $id('btnOfGrabCookies');
+    btn.disabled = true;
+    try {
+      const alive = await detectExtension();
+      if (!alive) {
+        ofToast('Плагин не обнаружен. Установи его во вкладке «Плагин для Chrome» или вставь Cookie вручную.', 'err');
+        const det = $id('ofManualCookieDetails');
+        if (det) det.open = true;
+        return;
+      }
+      const resp = await extBridge('get_cookies', {}, 10000);
+      if (!resp || !resp.ok) throw new Error(resp?.error || 'Не удалось получить cookies из плагина');
+      const ck = resp.cookies || {};
+      const hasAny = Boolean((ck.yandex || '').trim() || (ck.mailru || '').trim() || (ck.avito || '').trim());
+      if (!hasAny) {
+        ofToast('В браузере не найдены сессии Яндекс, Mail.ru или Avito — войди в нужный сервис и повтори.', 'err');
+        return;
+      }
+      const saved = await ofApi('/api/openflux/cookies/save', { cookies: ck });
+      if (saved.cookie_status) ofState.cookie_status = saved.cookie_status;
+      renderCookieStatus();
+      const labels = [];
+      if (saved.cookie_status?.yandex) labels.push('Яндекс');
+      if (saved.cookie_status?.mailru) labels.push('Mail.ru');
+      if (saved.cookie_status?.avito) labels.push('Avito');
+      ofToast('Сессии сохранены на шлюзе: ' + (labels.length ? labels.join(', ') : 'обновлено'), 'ok');
+    } catch (e) {
+      ofToast(e.message === 'extension_timeout' ? 'Плагин не ответил вовремя — обнови вкладку панели' : e.message, 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $id('btnOfSaveCookies')?.addEventListener('click', async () => {
+    const btn = $id('btnOfSaveCookies');
+    const cookies = {
+      yandex: $id('ofCkInputYandex')?.value.trim() || '',
+      mailru: $id('ofCkInputMailru')?.value.trim() || '',
+      avito: $id('ofCkInputAvito')?.value.trim() || '',
+    };
+    if (!cookies.yandex && !cookies.mailru && !cookies.avito) {
+      ofToast('Вставь хотя бы одну строку Cookie', 'err');
+      return;
+    }
+    btn.disabled = true;
+    try {
+      const res = await ofApi('/api/openflux/cookies/save', { cookies });
+      if (res.cookie_status) ofState.cookie_status = res.cookie_status;
+      if ($id('ofCkInputYandex')) $id('ofCkInputYandex').value = '';
+      if ($id('ofCkInputMailru')) $id('ofCkInputMailru').value = '';
+      if ($id('ofCkInputAvito')) $id('ofCkInputAvito').value = '';
+      renderCookieStatus();
+      ofToast('Cookie сохранены на шлюзе', 'ok');
+    } catch (e) {
+      ofToast(e.message, 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
   $id('btnOfRefresh')?.addEventListener('click', () => loadOpenfluxOverview(false));
   $id('btnOfToggleAddSrv')?.addEventListener('click', () => $id('ofAddSrvPanel').classList.toggle('hidden'));
   $id('btnOfSrvCancel')?.addEventListener('click', () => $id('ofAddSrvPanel').classList.add('hidden'));
@@ -4790,24 +5152,104 @@ document.getElementById('dnsImportFile')?.addEventListener('change', (ev) => {
         if (box) box.classList.toggle('hidden', act === 'cancel-tr');
         return;
       }
-      if (act === 'gen-rooms') {
+      if (act === 'gen-carrier') {
         const carrier = btn.dataset.carrier || '';
         const box = btn.closest('.of-subform');
         const inp = box?.querySelector(`[data-of-tr="${CSS.escape(carrier)}"]`);
         if (!inp) return;
-        let cookies = '';
-        if (carrier === 'avito') {
-          const entered = prompt('Вставь строку Cookie авторизованной сессии с code.avito.ru (из DevTools → Request Headers → Cookie).\nЕсли уже есть готовые ID или ссылки на комнаты — нажми Отмена и вставь их прямо в поле:', '');
-          if (entered === null) return;
-          cookies = entered.trim();
-        }
+        const channelName = (box?.querySelector('[data-nc-name]')?.value || box?.dataset.ofCh || 'openflux').trim() || 'openflux';
         const origTxt = btn.textContent;
         btn.disabled = true;
         btn.textContent = '…';
         try {
-          const res = await ofApi('/api/openflux/rooms/create', { carrier, count: 8, cookies });
-          inp.value = res.rooms || '';
-          ofToast(`${OF_TR_LABELS[carrier] || carrier}: создано комнат: ${res.count || 0}`, 'ok');
+          let finalUrl = '';
+          let count = 0;
+          let extHandled = false;
+          const alive = await detectExtension();
+          if (alive) {
+            const resp = await extBridge('create_carrier', { carrier, channelName }, 45000).catch(() => null);
+            if (resp && resp.ok && resp.url) {
+              finalUrl = resp.url;
+              extHandled = true;
+              const svc = cookieServiceForCarrier(carrier);
+              if (svc && resp.cookie) {
+                ofApi('/api/openflux/cookies/save', { cookies: { [svc]: resp.cookie } })
+                  .then(r => { if (r.cookie_status) { ofState.cookie_status = r.cookie_status; renderCookieStatus(); } })
+                  .catch(() => {});
+              }
+            } else if (resp && resp.ok && (resp.delegateToServer || resp.useServer)) {
+              const res = await ofApi('/api/openflux/carrier/create', {
+                carrier,
+                channel_name: channelName,
+                cookie: resp.cookie || '',
+                save_cookie: Boolean(resp.cookie),
+              });
+              finalUrl = res.url || '';
+              count = res.count || 0;
+              if (res.cookie_status) { ofState.cookie_status = res.cookie_status; renderCookieStatus(); }
+              extHandled = true;
+            } else if (resp && resp.ok === false) {
+              throw new Error(resp.error || 'Не удалось создать носитель через плагин');
+            }
+          }
+          if (!extHandled) {
+            const res = await ofApi('/api/openflux/carrier/create', {
+              carrier,
+              channel_name: channelName,
+            });
+            finalUrl = res.url || '';
+            count = res.count || 0;
+            if (res.cookie_status) { ofState.cookie_status = res.cookie_status; renderCookieStatus(); }
+          }
+          if (!finalUrl) throw new Error('Сервис не вернул ссылку');
+          inp.value = finalUrl;
+          ofToast(
+            count
+              ? `${OF_TR_LABELS[carrier] || carrier}: создано комнат: ${count}`
+              : `${OF_TR_LABELS[carrier] || carrier}: ссылка создана`,
+            'ok'
+          );
+        } catch (err) {
+          const msg = String(err?.message || err);
+          if (/сесси|Cookie|401|403/i.test(msg)) {
+            const det = $id('ofManualCookieDetails');
+            if (det) det.open = true;
+          }
+          ofToast(msg, 'err');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = origTxt;
+        }
+        return;
+      }
+      if (act === 'push-cookies') {
+        const docUrl = btn.dataset.url || '';
+        const carrier = btn.dataset.carrier || '';
+        const svc = cookieServiceForCarrier(carrier) || (docUrl.includes('cloud.mail.ru') ? 'mailru' : 'yandex');
+        const origTxt = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = '…';
+        try {
+          let cookieHeader = '';
+          const alive = await detectExtension();
+          if (alive) {
+            const resp = await extBridge('get_cookies', {}, 10000).catch(() => null);
+            if (resp && resp.ok && resp.cookies && resp.cookies[svc]) {
+              cookieHeader = resp.cookies[svc];
+            }
+          }
+          const res = await ofApi('/api/openflux/vps/cookies', {
+            server_id: sid,
+            channel: ch,
+            document_url: docUrl,
+            cookie_header: cookieHeader,
+          });
+          if (cookieHeader) {
+            ofApi('/api/openflux/cookies/save', { cookies: { [svc]: cookieHeader } })
+              .then(r => { if (r.cookie_status) { ofState.cookie_status = r.cookie_status; renderCookieStatus(); } })
+              .catch(() => {});
+          }
+          ofToast(`Вход передан на VPS (${ch})${res.merged ? ' без перезапуска' : ', канал перезапущен'}`, 'ok');
         } finally {
           btn.disabled = false;
           btn.textContent = origTxt;

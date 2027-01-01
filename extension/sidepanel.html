@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>MihomoCraze — Маршрут страницы</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot" id="gwDot"></span>
+      <div>
+        <div class="title">Маршрут страницы</div>
+        <div class="sub" id="gwSub">192.168.1.107</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="btnRefresh" title="Обновить маршрут">↻</button>
+      <button class="icon-btn" id="btnClear" title="Очистить историю вкладки">⌫</button>
+      <button class="icon-btn" id="btnOpenPanel" title="Открыть панель :9091">↗</button>
+      <button class="icon-btn" id="btnSettings" title="Настройки шлюза">⚙</button>
+    </div>
+  </header>
+
+  <section class="settings-box hidden" id="settingsBox">
+    <div class="set-row">
+      <label>IP шлюза (.107)</label>
+      <input type="text" id="inGwIp" placeholder="192.168.1.107">
+    </div>
+    <div class="set-row">
+      <label>IP этого ПК (для точных правил клиента, опц.)</label>
+      <input type="text" id="inSrcIp" placeholder="авто или 192.168.1.83">
+    </div>
+    <div class="set-actions">
+      <button class="btn btn-primary" id="btnSaveSet">Сохранить</button>
+      <button class="btn" id="btnCancelSet">Закрыть</button>
+    </div>
+  </section>
+
+  <main class="content">
+    <section class="card page-card">
+      <div class="page-head">
+        <span class="main-host" id="mainHost">—</span>
+        <span class="pill pill-idle" id="mainStatusPill">—</span>
+      </div>
+      <div class="page-url" id="mainUrl">Открой любую http/https страницу</div>
+    </section>
+
+    <section class="alert hidden" id="alertBox"></section>
+
+    <section class="card">
+      <div class="sec-title">Ключевые узлы от браузера до вывода</div>
+      <div class="pipeline" id="pipeline"></div>
+    </section>
+
+    <section class="card">
+      <div class="sec-head">
+        <div class="sec-title">Все узлы вкладки (<span id="hostCount">0</span>)</div>
+        <div class="filters">
+          <button class="chip active" data-filter="all">Все</button>
+          <button class="chip" data-filter="split">Другой выход</button>
+          <button class="chip" data-filter="err">Ошибки</button>
+        </div>
+      </div>
+      <div class="host-list" id="hostList">
+        <div class="empty">Навигация ещё не зафиксирована — обновите страницу (`F5`), чтобы увидеть все подгружаемые домены и тайминги.</div>
+      </div>
+    </section>
+
+    <section class="card of-card">
+      <div class="sec-head">
+        <div class="sec-title">OpenFlux и панель .107</div>
+        <span class="of-ver" id="ofExtVer"></span>
+      </div>
+      <div class="of-sessions">
+        <div class="of-row">
+          <span class="of-name">Яндекс</span>
+          <span class="pill pill-idle" id="sessYandex">проверка…</span>
+        </div>
+        <div class="of-row">
+          <span class="of-name">Mail.ru</span>
+          <span class="pill pill-idle" id="sessMailru">проверка…</span>
+        </div>
+        <div class="of-row">
+          <span class="of-name">Avito</span>
+          <span class="pill pill-idle" id="sessAvito">проверка…</span>
+        </div>
+      </div>
+      <div class="of-url-row">
+        <label for="inPanelUrl">Адрес панели</label>
+        <input type="text" id="inPanelUrl" placeholder="http://192.168.1.107:9091">
+      </div>
+      <button class="btn btn-primary of-sync-btn" id="btnSyncSessions">Синхронизировать сессии с панелью .107</button>
+      <div class="of-status hidden" id="ofSyncStatus"></div>
+    </section>
+  </main>
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>

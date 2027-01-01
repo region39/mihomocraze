@@ -7,6 +7,7 @@ Never returns private keys or preshared keys to clients.
 from __future__ import annotations
 
 import hmac
+import io
 import ipaddress
 import json
 import os
@@ -19,9 +20,11 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+BASE_DIR = Path(__file__).resolve().parent
 BASE = Path("/etc/mihomo")
 PANEL_DIR = BASE / "panel"
 RULES_DIR = BASE / "rules"
@@ -2235,6 +2238,13 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         return
 
+    def _ext_origin(self) -> str:
+        origin = (self.headers.get("Origin") or "").strip().rstrip("/")
+        path = urllib.parse.urlparse(self.path).path
+        if origin.startswith("chrome-extension://") and path == "/api/openflux/cookies/save" and self._is_lan_client():
+            return origin
+        return ""
+
     def _send(self, code: int, ctype: str, body: bytes, headers: dict | None = None):
         self.send_response(code)
         self.send_header("Content-Type", ctype)
@@ -2243,6 +2253,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("X-Frame-Options", "DENY")
+        ext_orig = self._ext_origin()
+        if ext_orig:
+            self.send_header("Access-Control-Allow-Origin", ext_orig)
+            self.send_header("Vary", "Origin")
         for k, v in (headers or {}).items():
             self.send_header(k, v)
         self.end_headers()
@@ -2250,6 +2264,19 @@ class Handler(BaseHTTPRequestHandler):
 
     def _json(self, code: int, obj: dict):
         self._send(code, "application/json; charset=utf-8", json.dumps(obj, ensure_ascii=False).encode("utf-8"))
+
+    def do_OPTIONS(self):
+        ext_orig = self._ext_origin()
+        if not ext_orig:
+            self._json(403, {"ok": False, "error": "CORS не разрешён"})
+            return
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", ext_orig)
+        self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Max-Age", "600")
+        self.send_header("Vary", "Origin")
+        self.end_headers()
 
     def _cookie_token(self) -> str:
         raw = self.headers.get("Cookie", "")
@@ -2273,7 +2300,7 @@ class Handler(BaseHTTPRequestHandler):
         origin = (self.headers.get("Origin") or "").strip().rstrip("/")
         if not origin:
             return True
-        return origin in ALLOWED_ORIGINS
+        return origin in ALLOWED_ORIGINS or bool(self._ext_origin())
 
     def _is_authed(self) -> bool:
         if LAN_NO_AUTH and self._is_lan_client():
@@ -2373,6 +2400,44 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(200, res)
             except ValueError as e:
                 self._json(503, {"ok": False, "error": str(e)})
+            return
+        if path == "/api/extension/download":
+            ext_dir = BASE_DIR / "extension"
+            if not ext_dir.is_dir():
+                ext_dir = Path("/opt/mihomo-panel/extension")
+            if not ext_dir.is_dir():
+                self._json(404, {"ok": False, "error": "Папка плагина extension/ не найдена"})
+                return
+            ext_root = ext_dir.resolve()
+            skip_parts = {".git", "__pycache__"}
+            skip_names = {".DS_Store", "Thumbs.db"}
+            buf = io.BytesIO()
+            with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+                for p in sorted(ext_dir.rglob("*")):
+                    if not p.is_file():
+                        continue
+                    rel = p.relative_to(ext_dir)
+                    if any(part in skip_parts for part in rel.parts) or p.name in skip_names or p.suffix == ".pyc":
+                        continue
+                    rp = p.resolve()
+                    try:
+                        rp.relative_to(ext_root)
+                    except ValueError:
+                        continue
+                    zf.write(rp, arcname=rel.as_posix())
+            self._send(200, "application/zip", buf.getvalue(), {
+                "Content-Disposition": 'attachment; filename="mihomocraze-extension.zip"',
+            })
+            return
+        if path == "/assets/mihomocraze-extension.png":
+            img_path = BASE_DIR / "assets" / "mihomocraze-extension.png"
+            if not img_path.is_file():
+                img_path = Path("/opt/mihomo-panel/assets/mihomocraze-extension.png")
+            rp = img_path.resolve()
+            if not rp.is_file() or rp.parent.name != "assets" or rp.name != "mihomocraze-extension.png":
+                self._json(404, {"ok": False, "error": "Изображение не найдено"})
+                return
+            self._send(200, "image/png", rp.read_bytes())
             return
         if path == "/api/dns/config":
             try:
@@ -3328,6 +3393,21 @@ class Handler(BaseHTTPRequestHandler):
 
             if path == "/api/openflux/rooms/create":
                 res = wan_helper_call({"action": "of_rooms_create", **body}, timeout=45)
+                self._json(200, res)
+                return
+
+            if path == "/api/openflux/cookies/save":
+                res = wan_helper_call({"action": "of_cookies_save", **body}, timeout=20)
+                self._json(200, res)
+                return
+
+            if path == "/api/openflux/carrier/create":
+                res = wan_helper_call({"action": "of_carrier_create", **body}, timeout=60)
+                self._json(200, res)
+                return
+
+            if path == "/api/openflux/vps/cookies":
+                res = wan_helper_call({"action": "of_vps_set_cookies", **body}, timeout=45)
                 self._json(200, res)
                 return
 

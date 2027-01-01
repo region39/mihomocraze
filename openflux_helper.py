@@ -216,14 +216,16 @@ def nft_sync(extra_ssh: tuple[str, int] | None = None, extra_direct: tuple[str, 
         new_nft = replace_set_elems(nft_txt, "openflux_ssh", sorted(ssh_pairs))
         new_nft = replace_set_elems(new_nft, "openflux_direct", sorted(direct_pairs))
         if new_nft != nft_txt:
-            tmp_nft = Path("/etc/.nftables.conf.of.tmp")
-            tmp_nft.write_text(new_nft, encoding="utf-8")
-            rc_t, _, err_t = _run(["nft", "-c", "-f", str(tmp_nft)], timeout=5)
-            if rc_t != 0:
+            tmp_nft = Path("/run/nftables.conf.of.tmp")
+            try:
+                tmp_nft.write_text(new_nft, encoding="utf-8")
+                rc_t, _, err_t = _run(["nft", "-c", "-f", str(tmp_nft)], timeout=5)
+                if rc_t != 0:
+                    raise RuntimeError(f"nft -c -f failed: {err_t}")
+                NFT_CONF.write_text(new_nft, encoding="utf-8")
+                os.chmod(NFT_CONF, 0o644)
+            finally:
                 tmp_nft.unlink(missing_ok=True)
-                raise RuntimeError(f"nft -c -f failed: {err_t}")
-            os.chmod(tmp_nft, 0o644)
-            os.replace(tmp_nft, NFT_CONF)
 
 
 def ssh_run(host: str, port: int, user: str, remote_cmd: str, stdin_data: str | None = None, password: str | None = None, timeout: int = 45) -> str:

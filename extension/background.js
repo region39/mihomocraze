@@ -470,7 +470,7 @@ function safeDocName(channelName) {
 
 async function createTelemostCarrier(yandexCookie, hasYandexSession) {
   if (!hasYandexSession) {
-    return { ok: false, error: AUTH_REQUIRED_YANDEX, cookie: yandexCookie };
+    return { ok: true, delegateToServer: true, cookie: yandexCookie || "", reason: "no_local_yandex_session" };
   }
   try {
     let uid = "";
@@ -484,7 +484,7 @@ async function createTelemostCarrier(yandexCookie, hasYandexSession) {
         8000
       );
       if (meResp.status === 401) {
-        return { ok: false, error: AUTH_REQUIRED_YANDEX, cookie: yandexCookie };
+        return { ok: true, delegateToServer: true, cookie: yandexCookie, reason: "telemost me HTTP 401" };
       }
       if (meResp.ok) {
         const me = await meResp.json().catch(() => null);
@@ -510,7 +510,7 @@ async function createTelemostCarrier(yandexCookie, hasYandexSession) {
       }
     );
     if (r.status === 401) {
-      return { ok: false, error: AUTH_REQUIRED_YANDEX, cookie: yandexCookie };
+      return { ok: true, delegateToServer: true, cookie: yandexCookie, reason: "telemost HTTP 401" };
     }
     if (!r.ok) {
       return { ok: true, delegateToServer: true, cookie: yandexCookie, reason: `telemost HTTP ${r.status}` };
@@ -528,12 +528,12 @@ async function createTelemostCarrier(yandexCookie, hasYandexSession) {
 
 async function createBoardsCarrier(channelName, yandexCookie, hasYandexSession) {
   if (!hasYandexSession) {
-    return { ok: false, error: AUTH_REQUIRED_YANDEX, cookie: yandexCookie };
+    return { ok: true, delegateToServer: true, cookie: yandexCookie || "", reason: "no_local_yandex_session" };
   }
   try {
     const cab = await fetchWithTimeout("https://boards.yandex.ru/cabinet/", { credentials: "include" });
     if (cab.status === 401 || /passport\.yandex/i.test(cab.url || "")) {
-      return { ok: false, error: AUTH_REQUIRED_YANDEX, cookie: yandexCookie };
+      return { ok: true, delegateToServer: true, cookie: yandexCookie, reason: "boards auth redirect" };
     }
     if (!cab.ok) {
       return { ok: true, delegateToServer: true, cookie: yandexCookie, reason: `boards cabinet HTTP ${cab.status}` };
@@ -559,7 +559,7 @@ async function createBoardsCarrier(channelName, yandexCookie, hasYandexSession) 
       })
     });
     if (createResp.status === 401) {
-      return { ok: false, error: AUTH_REQUIRED_YANDEX, cookie: yandexCookie };
+      return { ok: true, delegateToServer: true, cookie: yandexCookie, reason: "boards api HTTP 401" };
     }
     if (!createResp.ok) {
       return { ok: true, delegateToServer: true, cookie: yandexCookie, reason: `boards api HTTP ${createResp.status}` };
@@ -606,12 +606,12 @@ function parsePreloadedData(html) {
 
 async function createVyandexCarrier(channelName, yandexCookie, hasYandexSession) {
   if (!hasYandexSession) {
-    return { ok: false, error: AUTH_REQUIRED_YANDEX, cookie: yandexCookie };
+    return { ok: true, delegateToServer: true, cookie: yandexCookie || "", reason: "no_local_yandex_session" };
   }
   try {
     const page = await fetchWithTimeout("https://disk.yandex.ru/client/disk", { credentials: "include" });
     if (page.status === 401 || /passport\.yandex/i.test(page.url || "")) {
-      return { ok: false, error: AUTH_REQUIRED_YANDEX, cookie: yandexCookie };
+      return { ok: true, delegateToServer: true, cookie: yandexCookie, reason: "disk auth redirect" };
     }
     if (!page.ok) {
       return { ok: true, delegateToServer: true, cookie: yandexCookie, reason: `disk HTTP ${page.status}` };
@@ -653,7 +653,7 @@ async function createVyandexCarrier(channelName, yandexCookie, hasYandexSession)
     const editUrl = `https://disk.yandex.ru/editnew/docx/disk/openflux?sk=${encodeURIComponent(sk)}&filename=${encodeURIComponent(fileBase)}`;
     const editResp = await fetchWithTimeout(editUrl, { credentials: "include" });
     if (editResp.status === 401) {
-      return { ok: false, error: AUTH_REQUIRED_YANDEX, cookie: yandexCookie };
+      return { ok: true, delegateToServer: true, cookie: yandexCookie, reason: "editnew HTTP 401" };
     }
     if (!editResp.ok) {
       return { ok: true, delegateToServer: true, cookie: yandexCookie, reason: `editnew HTTP ${editResp.status}` };
@@ -690,7 +690,7 @@ async function createVyandexCarrier(channelName, yandexCookie, hasYandexSession)
 
 async function createMailruCarrier(channelName, mailruCookie) {
   if (!mailruCookie) {
-    return { ok: false, error: AUTH_REQUIRED_MAILRU, cookie: "" };
+    return { ok: true, delegateToServer: true, cookie: "", reason: "no_local_mailru_session" };
   }
   try {
     const csrfResp = await fetchWithTimeout("https://cloud.mail.ru/api/v2/tokens/csrf", {
@@ -698,7 +698,7 @@ async function createMailruCarrier(channelName, mailruCookie) {
       credentials: "include"
     });
     if (csrfResp.status === 401) {
-      return { ok: false, error: AUTH_REQUIRED_MAILRU, cookie: mailruCookie };
+      return { ok: true, delegateToServer: true, cookie: mailruCookie, reason: "mailru csrf HTTP 401" };
     }
     if (!csrfResp.ok) {
       return { ok: true, delegateToServer: true, cookie: mailruCookie, reason: `mailru csrf HTTP ${csrfResp.status}` };

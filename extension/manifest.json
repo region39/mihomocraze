@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "MihomoCraze — Маршрут страницы",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Наглядный маршрут текущей вкладки браузера через DNS, правила Mihomo, туннель WG/AWG и внешний канал шлюза.",
   "permissions": [
     "tabs",

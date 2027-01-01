@@ -5223,7 +5223,11 @@ document.getElementById('dnsImportFile')?.addEventListener('change', (ev) => {
               if (res.cookie_status) { ofState.cookie_status = res.cookie_status; renderCookieStatus(); }
               extHandled = true;
             } else if (resp && resp.ok === false) {
-              throw new Error(resp.error || 'Не удалось создать носитель через плагин');
+              const svc = cookieServiceForCarrier(carrier);
+              const canFallback = svc && ofState.cookie_status?.[svc] && /Войди|сесси|401/i.test(resp.error || '');
+              if (!canFallback) {
+                throw new Error(resp.error || 'Не удалось создать носитель через плагин');
+              }
             }
           }
           if (!extHandled) {

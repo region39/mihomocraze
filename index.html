@@ -2001,7 +2001,9 @@ a.btn{text-decoration:none}
       const ipMtuHtml = isSocks
         ? `${esc(t.ip || '127.0.0.1')} <span class="muted">OpenFlux</span>`
         : `${esc(t.ip)} <span class="muted">mtu ${esc(t.mtu)}</span>`;
-      const replaceBtn = isSocks ? '' : `${replaceBtn}`;
+      const replaceBtn = isSocks
+        ? ''
+        : `<button class="btn btn-sm" data-act="replace" data-name="${esc(t.name)}" title="Обновить адрес, ключи или заменить .conf без сброса групп и клиентов">Заменить</button>`;
       return `<tr class="${t.enabled ? '' : 'tunnel-disabled'}">
         <td>
           <div class="name-cell">
@@ -2014,7 +2016,7 @@ a.btn{text-decoration:none}
         <td data-label="Протокол">${proto}${t.has_psk ? ' <span class="badge badge-idle">PSK</span>' : ''}</td>
         <td data-label="Пинг">${pingHtml}</td>
         <td class="mob-acts" style="text-align:right;white-space:nowrap">
-          <button class="btn btn-sm" data-act="replace" data-name="${esc(t.name)}" title="Обновить адрес, ключи или заменить .conf без сброса групп и клиентов">Заменить</button>
+          ${replaceBtn}
           <button class="btn btn-sm" data-act="toggle" data-name="${esc(t.name)}" data-en="${t.enabled ? 0 : 1}">${t.enabled ? 'В резерв' : 'Включить'}</button>
           <button class="btn btn-sm btn-danger" data-act="del" data-name="${esc(t.name)}">Удалить</button>
         </td>

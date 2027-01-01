@@ -256,10 +256,16 @@ def ssh_run(host: str, port: int, user: str, remote_cmd: str, stdin_data: str | 
         finally:
             shutil.rmtree(td, ignore_errors=True)
 
-    r2 = subprocess.run(
-        ["ssh", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=accept-new", "-o", "UserKnownHostsFile=/etc/openflux/ssh/known_hosts", "-o", "ConnectTimeout=10", "-i", str(OF_SSH_KEY), "-p", str(p), f"{u}@{h}", remote_cmd],
-        input=stdin_data, text=True, capture_output=True, timeout=timeout,
-    )
+    ssh_cmd = [
+        "ssh", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=accept-new",
+        "-o", "UserKnownHostsFile=/etc/openflux/ssh/known_hosts",
+        "-o", "ConnectTimeout=10", "-i", str(OF_SSH_KEY), "-p", str(p),
+        f"{u}@{h}", remote_cmd,
+    ]
+    r2 = subprocess.run(ssh_cmd, input=stdin_data, text=True, capture_output=True, timeout=timeout)
+    if r2.returncode != 0 and "Connection refused" in (r2.stderr or ""):
+        time.sleep(2.5)
+        r2 = subprocess.run(ssh_cmd, input=stdin_data, text=True, capture_output=True, timeout=timeout)
     if r2.returncode != 0:
         msg = (r2.stderr or r2.stdout or f"rc={r2.returncode}").strip()
         raise RuntimeError(f"SSH {u}@{h}:{p}: {msg[:300]}")
@@ -462,16 +468,35 @@ def local_install_parsed(name: str, parsed: dict, enable: bool = True) -> dict:
 def vps_scan_server(srv: dict) -> dict:
     h, p, u = validate_ssh_target(srv["host"], srv["port"], srv["user"])
     pref = _remote_installer_prefix()
-    probe = _parse_last_json(ssh_run(h, p, u, pref + 'sh "$NI" probe', timeout=25))
-    listed = _parse_last_json(ssh_run(h, p, u, pref + 'sh "$NI" list', timeout=20))
-    has_xray = ssh_run(h, p, u, '[ -f /usr/local/etc/xray/config.json ] && echo 1 || echo 0', timeout=10).strip() == "1"
+    batch_cmd = (
+        pref
+        + 'echo "===OF_PROBE==="; sh "$NI" probe; '
+        + 'echo "===OF_LIST==="; sh "$NI" list; '
+        + 'echo "===OF_XRAY==="; [ -f /usr/local/etc/xray/config.json ] && echo 1 || echo 0; '
+        + 'for d in /etc/openflux-node/*; do [ -d "$d" ] || continue; c=$(basename "$d"); '
+        + 'echo "===OF_SHOW:$c==="; printf "channel=%s\\n" "$c" | sh "$NI" show || true; done'
+    )
+    raw = ssh_run(h, p, u, batch_cmd, timeout=35)
+    sections: dict[str, list[str]] = {}
+    cur_sec = ""
+    for line in raw.splitlines():
+        if line.startswith("===OF_") and line.endswith("==="):
+            cur_sec = line[3:-3]
+            sections.setdefault(cur_sec, [])
+        elif cur_sec:
+            sections[cur_sec].append(line)
+
+    probe = _parse_last_json("\n".join(sections.get("OF_PROBE") or []))
+    listed = _parse_last_json("\n".join(sections.get("OF_LIST") or []))
+    has_xray = ("\n".join(sections.get("OF_XRAY") or []).strip() == "1")
 
     channels_out = []
     for ch in listed.get("channels") or []:
         cname = str(ch.get("channel") or "")
         if not _CHAN_RE.match(cname):
             continue
-        info = _parse_last_json(ssh_run(h, p, u, pref + 'sh "$NI" show', stdin_data=f"channel={cname}\n", timeout=20))
+        show_raw = "\n".join(sections.get(f"OF_SHOW:{cname}") or [])
+        info = _parse_last_json(show_raw) if show_raw.strip() else {}
         key = str(info.get("key") or "")
         cport = int(info.get("port") or ch.get("port") or 0)
         transports = list(info.get("transports") or [])

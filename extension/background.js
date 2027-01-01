@@ -1,11 +1,42 @@
 // MihomoCraze Route Lens — MV3 background service worker
 const DEFAULT_SETTINGS = {
-  gatewayIp: "192.168.1.107",
+  gatewayIp: "",
   panelPort: 9091,
   apiPort: 9090,
   srcIp: "",
   panelUrl: ""
 };
+
+function isPrivateLanHost(host) {
+  const h = String(host || "").trim().toLowerCase();
+  if (!h) return false;
+  if (h === "localhost" || h === "127.0.0.1" || h.endsWith(".lan") || h.endsWith(".local")) return true;
+  if (/^192\.168\.\d{1,3}\.\d{1,3}$/.test(h)) return true;
+  if (/^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(h)) return true;
+  const m = h.match(/^172\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/);
+  if (m) {
+    const second = Number(m[1]);
+    return second >= 16 && second <= 31;
+  }
+  return false;
+}
+
+async function detectPanelFromTabs(preferredPort = 9091) {
+  try {
+    const tabs = await chrome.tabs.query({});
+    const targetPort = String(preferredPort || 9091);
+    for (const t of tabs) {
+      if (!t?.url) continue;
+      try {
+        const u = new URL(t.url);
+        if ((u.protocol === "http:" || u.protocol === "https:") && u.port === targetPort && isPrivateLanHost(u.hostname)) {
+          return { gatewayIp: u.hostname, panelUrl: `${u.protocol}//${u.host}` };
+        }
+      } catch {}
+    }
+  } catch {}
+  return null;
+}
 
 const SERVICE_DOMAINS = {
   yandex: [
@@ -51,7 +82,16 @@ const tabCache = new Map();
 
 async function getSettings() {
   const res = await chrome.storage.local.get(["mcSettings"]);
-  return { ...DEFAULT_SETTINGS, ...(res.mcSettings || {}) };
+  const merged = { ...DEFAULT_SETTINGS, ...(res.mcSettings || {}) };
+  if (!merged.gatewayIp) {
+    const detected = await detectPanelFromTabs(merged.panelPort);
+    if (detected?.gatewayIp) {
+      merged.gatewayIp = detected.gatewayIp;
+      if (!merged.panelUrl && detected.panelUrl) merged.panelUrl = detected.panelUrl;
+      await chrome.storage.local.set({ mcSettings: merged }).catch(() => {});
+    }
+  }
+  return merged;
 }
 
 function hostFromUrl(urlStr) {
@@ -381,15 +421,28 @@ async function getServiceSnapshot() {
   };
 }
 
-function isAllowedBridgeSender(sender) {
+async function isAllowedBridgeSender(sender) {
   if (!sender?.tab) return true;
   const rawUrl = sender.url || sender.tab.url || "";
   try {
     const u = new URL(rawUrl);
-    if (u.protocol !== "http:") return false;
+    if (u.protocol !== "http:" && u.protocol !== "https:") return false;
     const host = u.hostname.toLowerCase();
-    if (host.endsWith(".lan")) return true;
-    return (host === "192.168.1.107" || host === "127.0.0.1" || host === "localhost") && u.port === "9091";
+    const settings = await getSettings();
+    if (settings.panelUrl) {
+      try {
+        const pu = new URL(settings.panelUrl);
+        if (u.origin === pu.origin) return true;
+      } catch {}
+    }
+    const panelPort = String(settings.panelPort || 9091);
+    if (host.endsWith(".lan") || host.endsWith(".local")) {
+      return !u.port || u.port === "80" || u.port === "443" || u.port === panelPort;
+    }
+    if (settings.gatewayIp && host === settings.gatewayIp.toLowerCase() && (u.port === panelPort || u.port === "9091")) {
+      return true;
+    }
+    return isPrivateLanHost(host) && (u.port === panelPort || u.port === "9091");
   } catch {
     return false;
   }
@@ -750,7 +803,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   (async () => {
     try {
       if (msg?.type === "MC_PANEL_BRIDGE") {
-        if (!isAllowedBridgeSender(sender)) {
+        if (!(await isAllowedBridgeSender(sender))) {
           sendResponse({ ok: false, error: "Источник не разрешён" });
           return;
         }
@@ -763,12 +816,15 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     }
     if (msg?.type === "SAVE_SETTINGS") {
       const cur = await getSettings();
-      const nextGw = String(msg.settings?.gatewayIp || cur.gatewayIp).trim() || DEFAULT_SETTINGS.gatewayIp;
+      let nextGw = String(msg.settings?.gatewayIp ?? cur.gatewayIp).trim();
       const nextPort = Number(msg.settings?.panelPort || cur.panelPort) || 9091;
-      const prevDefaultUrl = `http://${cur.gatewayIp}:${cur.panelPort}`;
+      const prevDefaultUrl = cur.gatewayIp ? `http://${cur.gatewayIp}:${cur.panelPort}` : "";
       let nextPanelUrl = cur.panelUrl || "";
       if (msg.settings?.panelUrl !== undefined) {
         nextPanelUrl = String(msg.settings.panelUrl || "").trim().replace(/\/+$/, "");
+        if (!nextGw && nextPanelUrl) {
+          try { nextGw = new URL(nextPanelUrl).hostname; } catch {}
+        }
       } else if (nextPanelUrl === prevDefaultUrl && (nextGw !== cur.gatewayIp || nextPort !== cur.panelPort)) {
         nextPanelUrl = "";
       }

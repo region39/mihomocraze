@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Privileged helper for mihomo-panel WAN/PPPoE settings on .107.
+"""Privileged helper for mihomo-panel WAN/PPPoE/DNS/OpenFlux settings.
 
 Listens on a Unix socket (/var/lib/mihomo/wan-helper.sock, root:mihomo 0660).
 The mihomo-panel web process runs as unprivileged `mihomo`; this helper performs
@@ -1101,11 +1101,28 @@ def get_dns_config() -> dict:
     )
     dnsmasq_active = run_cmd(["systemctl", "is-active", "dnsmasq"])[1] or "inactive"
     dnscrypt_active = run_cmd(["systemctl", "is-active", "dnscrypt-proxy"])[1] or "inactive"
+    listeners = ["127.0.0.1:53"]
+    for ifn in (os.environ.get("MC_LAN_IFACE", "enp1s0").strip(), os.environ.get("MC_WG_IFACE", "wg0").strip()):
+        if not ifn:
+            continue
+        rc_i, out_i, _ = run_cmd(["ip", "-4", "-o", "addr", "show", "dev", ifn])
+        if rc_i == 0:
+            for line in out_i.splitlines():
+                parts = line.split()
+                if "inet" in parts:
+                    ip_only = parts[parts.index("inet") + 1].split("/", 1)[0]
+                    ep = f"{ip_only}:53"
+                    if ep not in listeners:
+                        listeners.append(ep)
+    if len(listeners) == 1 and os.environ.get("MC_GATEWAY_IP", "").strip():
+        listeners.append(f"{os.environ['MC_GATEWAY_IP'].strip()}:53")
+    extra_dns = os.environ.get("MC_EXTRA_DNS_INFO", "").strip()
     readonly = {
         "hub_path": str(DNSMASQ_HUB),
         "toml_path": str(DNSCRYPT_TOML),
         "dhcp_path": str(DNSMASQ_DHCP),
-        "listeners": ["127.0.0.1:53", "192.168.1.107:53", "192.168.8.1:53"],
+        "listeners": listeners,
+        "extra_dns": extra_dns,
         "upstream_listen": ", ".join(dnscrypt.get("listen_addresses") or ["127.0.0.1:5053"]),
         "upstreams": dnsmasq.get("upstreams") or ([dnsmasq["upstream"]] if dnsmasq.get("upstream") else []),
         "dhcp_dns": sorted(set(dhcp_dns)),

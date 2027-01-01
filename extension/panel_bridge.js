@@ -1,5 +1,14 @@
 // MihomoCraze OpenFlux bridge — content script for local panel origins
 (() => {
+  const h = (window.location.hostname || "").toLowerCase();
+  const isLocalHost = (
+    h === "localhost" ||
+    h === "127.0.0.1" ||
+    h.endsWith(".lan") ||
+    h.endsWith(".local") ||
+    /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h)
+  );
+  if (!isLocalHost && window.location.port !== "9091") return;
   if (window.__mcPanelBridgeLoaded) return;
   window.__mcPanelBridgeLoaded = true;
 

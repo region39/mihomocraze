@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""mihomo-panel — LAN-only web console for Mihomo WG/AmneziaWG tunnels & routing rules on .107.
+"""mihomo-panel — LAN-only web console for Mihomo WG/AmneziaWG tunnels & routing rules.
 
 Runs as unprivileged user `mihomo` (no root, no sudo).
 Never returns private keys or preshared keys to clients.
@@ -49,9 +49,46 @@ OUI_CACHE: dict[str, str] | None = None
 OUI_LOCK = threading.Lock()
 HINTS_LOCK = threading.Lock()
 MAC_RE = re.compile(r"^[0-9a-f]{2}(:[0-9a-f]{2}){5}$")
-LAN_NET_1 = ipaddress.IPv4Network("192.168.1.0/24")
+def _detect_iface_ipv4(iface: str, fallback: str = "") -> str:
+    if not iface:
+        return fallback
+    try:
+        out = subprocess.run(
+            ["ip", "-4", "-o", "addr", "show", "dev", iface],
+            capture_output=True, text=True, timeout=2,
+        )
+        for line in out.stdout.splitlines():
+            parts = line.split()
+            if "inet" in parts:
+                return parts[parts.index("inet") + 1].split("/", 1)[0]
+    except Exception:
+        pass
+    return fallback
+
+
+GATEWAY_NAME = os.environ.get("MC_GATEWAY_NAME", "").strip() or socket.gethostname() or "gateway"
+LAN_IFACE = os.environ.get("MC_LAN_IFACE", "enp1s0").strip()
+LAN_NET_1 = ipaddress.IPv4Network(os.environ.get("MC_LAN_SUBNET", "192.168.1.0/24").strip())
+_EXTRA_LAN_NET_S = os.environ.get("MC_EXTRA_LAN_NET", "").strip()
+EXTRA_LAN_NET = ipaddress.IPv4Network(_EXTRA_LAN_NET_S) if _EXTRA_LAN_NET_S else None
+EXTRA_LAN_IFACE = os.environ.get("MC_EXTRA_LAN_IFACE", "").strip()
+EXTRA_LAN_LABEL = os.environ.get("MC_EXTRA_LAN_LABEL", "VLAN").strip()
+EXTRA_DHCP_LABEL = os.environ.get("MC_EXTRA_DHCP_LABEL", "внешний DHCP").strip()
+WG_IFACE = os.environ.get("MC_WG_IFACE", "wg0").strip()
+WG_NET = ipaddress.IPv4Network(os.environ.get("MC_WG_SUBNET", "192.168.8.0/24").strip())
 PROTECTED_MAC = os.environ.get("MC_PROTECTED_MAC", "").strip().lower()
-PROTECTED_IP = os.environ.get("MC_GATEWAY_IP", "192.168.1.107").strip()
+PROTECTED_IP = os.environ.get("MC_GATEWAY_IP", "").strip() or _detect_iface_ipv4(LAN_IFACE, "192.168.1.1")
+GATEWAY_PORT_LABEL = os.environ.get("MC_GATEWAY_PORT", "").strip()
+SWITCH_LABEL = os.environ.get("MC_SWITCH_LABEL", "Свитч").strip()
+AP_LABEL = os.environ.get("MC_AP_LABEL", "AP").strip()
+DHCP_POOL_LABEL = os.environ.get("MC_DHCP_POOL_LABEL", "").strip()
+_ROUTE_LABELS: dict[str, str] = {}
+for _item in os.environ.get("MC_ROUTE_LABELS", "").split(";"):
+    if "=" in _item:
+        _k, _v = _item.split("=", 1)
+        if _k.strip() and _v.strip():
+            _ROUTE_LABELS[_k.strip()] = _v.strip()
+
 CONFIG_FILE = BASE / "config.yaml"
 CONFIG_PREV = BASE / "config.yaml.prev"
 CONFIG_NEW = BASE / "config.yaml.new"
@@ -63,7 +100,7 @@ MIHOMO_API = "http://127.0.0.1:9090"
 WAN_HELPER_SOCKET = Path(os.environ.get("MC_WAN_HELPER_SOCKET", "/var/lib/mihomo/wan-helper.sock"))
 
 LISTEN_HOST = "0.0.0.0"
-LISTEN_PORT = 9091
+LISTEN_PORT = int(os.environ.get("MC_PANEL_PORT", "9091") or "9091")
 COOKIE_NAME = "mihomocraze_token"
 
 # Local-networks passwordless access (all RFC1918 + loopback; matches nftables local input rule)
@@ -75,13 +112,31 @@ LAN_NO_AUTH_NETS = (
     ipaddress.ip_network("192.168.0.0/16"),
 )
 ALLOWED_ORIGINS = {
-    "http://192.168.1.107:9090",
-    "http://192.168.1.107:9091",
     "http://127.0.0.1:9090",
-    "http://127.0.0.1:9091",
+    f"http://127.0.0.1:{LISTEN_PORT}",
     "http://localhost:9090",
-    "http://localhost:9091",
+    f"http://localhost:{LISTEN_PORT}",
 }
+if PROTECTED_IP:
+    ALLOWED_ORIGINS.add(f"http://{PROTECTED_IP}:9090")
+    ALLOWED_ORIGINS.add(f"http://{PROTECTED_IP}:{LISTEN_PORT}")
+for _extra_origin in os.environ.get("MC_CORS_ORIGINS", "").split(","):
+    if _extra_origin.strip():
+        ALLOWED_ORIGINS.add(_extra_origin.strip().rstrip("/"))
+
+
+def _ip_in_net(ip_s: str, net: ipaddress.IPv4Network | None) -> bool:
+    if not ip_s or "/" in ip_s or net is None:
+        return False
+    try:
+        return ipaddress.IPv4Address(ip_s) in net
+    except ValueError:
+        return False
+
+
+def _gateway_slug() -> str:
+    s = re.sub(r"[^a-z0-9_-]+", "-", GATEWAY_NAME.lower()).strip("-")
+    return s or "gateway"
 
 NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_ .-]{0,47}$")
 RULE_NAME_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$")
@@ -123,7 +178,7 @@ def save_clients(clients: list[dict]) -> None:
 def normalize_client_ip(raw: str) -> str:
     s = (raw or "").strip()
     if not s:
-        raise ValueError("Укажи IP-адрес или подсеть (например, 192.168.1.83 или 192.168.7.0/24)")
+        raise ValueError("Укажи IP-адрес или подсеть (например, 192.168.1.50 или 192.168.1.0/24)")
     try:
         if "/" in s:
             net = ipaddress.ip_network(s, strict=False)
@@ -371,7 +426,7 @@ def seed_tunnels_from_yaml() -> list[dict]:
                     t[k] = int(val)
         t["enabled"] = name not in STANDBY_SEED
         if name in STANDBY_SEED:
-            t["note"] = "Активен на Кинетике — включай при переезде"
+            t["note"] = "В резерве при старте — включай при необходимости"
         tunnels.append(t)
     return tunnels
 
@@ -908,15 +963,16 @@ def render_config(tunnels: list[dict], groups: list[dict], clients: list[dict] |
         ])
 
     secret_val = '""' if LAN_NO_AUTH else yq(secret)
-    header = f"""# Generated by mihomo-panel on .107 (test contour: wg0 TPROXY :7893, tun/dns disabled)
+    cors_origins_yaml = "\n".join(f"    - {o}" for o in sorted(ALLOWED_ORIGINS))
+    header = f"""# Generated by mihomo-panel ({GATEWAY_NAME}: {WG_IFACE} TPROXY :7893, tun/dns disabled)
 mixed-port: 7890
 tproxy-port: 7893
 allow-lan: true
 bind-address: "*"
 lan-allowed-ips:
   - 127.0.0.1/32
-  - 192.168.1.0/24
-  - 192.168.8.0/24
+  - {LAN_NET_1}
+  - {WG_NET}
 
 mode: rule
 log-level: info
@@ -946,12 +1002,7 @@ external-ui: ./ui
 secret: {secret_val}
 external-controller-cors:
   allow-origins:
-    - http://192.168.1.107:9090
-    - http://192.168.1.107:9091
-    - http://127.0.0.1:9090
-    - http://127.0.0.1:9091
-    - http://localhost:9090
-    - http://localhost:9091
+{cors_origins_yaml}
   allow-private-network: true
 
 profile:
@@ -1167,7 +1218,7 @@ LOGIN_HTML = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Вход — Mihomo (.107)</title>
+<title>Вход — MihomoCraze</title>
 <style>
 :root{--bg:#f2f4f7;--surface:#fff;--line:#d8dee6;--ink:#14191f;--muted:#52606d;--accent:#0b7a5d;--err:#b42318}
 *{box-sizing:border-box}
@@ -1187,13 +1238,13 @@ code{background:#eef1f5;padding:1px 5px;border-radius:4px;font:12px ui-monospace
 </head>
 <body>
 <form class="box" method="post" action="/login">
-  <h1>Mihomo · .107</h1>
+  <h1>MihomoCraze</h1>
   <p>Управление туннелями WireGuard / AmneziaWG и маршрутами.</p>
   __ERR__
   <label for="token">Токен доступа</label>
   <input id="token" name="token" type="password" autocomplete="current-password" autofocus required>
   <button type="submit">Войти</button>
-  <div class="hint">Токен лежит в <code>.107:/etc/mihomo/api.secret</code> (тот же, что у Zashboard).</div>
+  <div class="hint">Токен лежит на шлюзе в <code>/etc/mihomo/api.secret</code> (тот же, что у Zashboard).</div>
 </form>
 </body>
 </html>"""
@@ -1315,7 +1366,7 @@ def read_dnsmasq_leases() -> dict[str, dict]:
 
 
 def read_arp_table() -> list[dict]:
-    """Reads IPv4 neighbor table for 192.168.1.x (enp1s0) and 192.168.7.x (enp1s0.4)."""
+    """Reads IPv4 neighbor table for configured LAN and optional extra VLAN subnet."""
     raw = _run_ro(["ip", "-4", "neigh", "show"])
     rank = {"REACHABLE": 5, "DELAY": 4, "PROBE": 3, "STALE": 2, "PERMANENT": 5, "INCOMPLETE": 0, "FAILED": 0}
     best: dict[str, dict] = {}
@@ -1324,12 +1375,14 @@ def read_arp_table() -> list[dict]:
         if len(parts) < 4 or "dev" not in parts:
             continue
         ip_s = parts[0]
-        if not (ip_s.startswith("192.168.1.") or ip_s.startswith("192.168.7.")):
+        in_lan = _ip_in_net(ip_s, LAN_NET_1)
+        in_extra = _ip_in_net(ip_s, EXTRA_LAN_NET)
+        if not (in_lan or in_extra):
             continue
         dev = parts[parts.index("dev") + 1]
-        if ip_s.startswith("192.168.1.") and dev != "enp1s0":
+        if in_lan and LAN_IFACE and dev != LAN_IFACE:
             continue
-        if ip_s.startswith("192.168.7.") and dev != "enp1s0.4":
+        if in_extra and EXTRA_LAN_IFACE and dev != EXTRA_LAN_IFACE:
             continue
         mac = ""
         if "lladdr" in parts:
@@ -1342,12 +1395,12 @@ def read_arp_table() -> list[dict]:
 
 
 def segment_for_ip(ip_s: str) -> str:
-    if ip_s.startswith("192.168.1."):
-        return "LAN 1.x"
-    if ip_s.startswith("192.168.7."):
-        return "VLAN 4 · 7.x"
-    if ip_s.startswith("192.168.8."):
-        return "wg0 · 8.x"
+    if _ip_in_net(ip_s, LAN_NET_1):
+        return f"LAN ({LAN_NET_1.network_address})"
+    if _ip_in_net(ip_s, EXTRA_LAN_NET):
+        return EXTRA_LAN_LABEL
+    if _ip_in_net(ip_s, WG_NET):
+        return WG_IFACE
     return "другое"
 
 
@@ -1703,21 +1756,22 @@ def resolve_connection(ip_s: str, mac: str, seg: str, online: bool, fdb_map: dic
     port = live_port or cached_port
     port_cached = bool(not live_port and cached_port)
 
-    if seg == "wg0 · 8.x" or ip_s.startswith("192.168.8."):
+    if seg == WG_IFACE or _ip_in_net(ip_s, WG_NET):
         return {
             "conn_type": "wg",
             "conn_label": "WG",
-            "conn_detail": "WireGuard wg0",
+            "conn_detail": f"WireGuard {WG_IFACE}",
             "switch_port": "",
             "conn_override": "",
             "conn_cached": False,
         }
     if (PROTECTED_MAC and mac == PROTECTED_MAC) or ip_s == PROTECTED_IP:
+        gw_det = f"{LAN_IFACE} · {GATEWAY_PORT_LABEL}" if GATEWAY_PORT_LABEL else LAN_IFACE
         return {
             "conn_type": "lan",
             "conn_label": "Шлюз",
-            "conn_detail": "enp1s0 · ether4",
-            "switch_port": "ether4",
+            "conn_detail": gw_det,
+            "switch_port": GATEWAY_PORT_LABEL,
             "conn_override": "",
             "conn_cached": False,
         }
@@ -1725,7 +1779,7 @@ def resolve_connection(ip_s: str, mac: str, seg: str, online: bool, fdb_map: dic
         return {
             "conn_type": "lan",
             "conn_label": "Свитч",
-            "conn_detail": "MikroTik CRS125",
+            "conn_detail": SWITCH_LABEL,
             "switch_port": "switch",
             "conn_override": "",
             "conn_cached": False,
@@ -1756,7 +1810,7 @@ def resolve_connection(ip_s: str, mac: str, seg: str, online: bool, fdb_map: dic
         return {
             "conn_type": "wifi",
             "conn_label": "Wi-Fi",
-            "conn_detail": f"mirouter · {port}" + (" · кэш" if port_cached else ""),
+            "conn_detail": f"{AP_LABEL} · {port}" + (" · кэш" if port_cached else ""),
             "switch_port": port,
             "conn_override": "",
             "conn_cached": port_cached,
@@ -1801,14 +1855,15 @@ def build_devices_snapshot(with_snmp: bool = True) -> dict:
         ip_s = (ip_s or "").strip()
         key = (ip_s, mac) if ip_s else ("", mac)
         existing = rows.get(key)
-        res_ip = res_by_ip.get(ip_s) if ip_s.startswith("192.168.1.") else None
+        in_lan = _ip_in_net(ip_s, LAN_NET_1)
+        res_ip = res_by_ip.get(ip_s) if in_lan else None
         if res_ip and (not mac or res_ip.get("mac", "").lower() == mac):
             res = res_ip
             res_match = True
         else:
             res = None
             res_match = False
-        res_mac = res_by_mac.get(mac) if (mac and ip_s.startswith("192.168.1.") and not res_match) else None
+        res_mac = res_by_mac.get(mac) if (mac and in_lan and not res_match) else None
         cl = client_by_ip.get(ip_s)
         friendly = (
             (res.get("name") if res_match and res and res.get("name") else "")
@@ -1825,14 +1880,14 @@ def build_devices_snapshot(with_snmp: bool = True) -> dict:
             "online": False,
             "conn_state": "offline",
             "pinned": False,
-            "editable_dhcp": ip_s.startswith("192.168.1."),
+            "editable_dhcp": in_lan,
             "protected": ((PROTECTED_MAC and mac == PROTECTED_MAC) or ip_s == PROTECTED_IP),
             "lease_expires": 0,
             "policy": (cl.get("policy") if cl else "default") or "default",
             "policy_target": (cl.get("target") if cl else "") or "",
             "note": (res.get("note") if res_match and res else "") or (cl.get("note") if cl else ""),
             "dns": (res.get("dns") if res_match and res else "") or "",
-            "dhcp_source": "dnsmasq .107" if ip_s.startswith("192.168.1.") else ("Кинетик .1" if ip_s.startswith("192.168.7.") else "wgpanel"),
+            "dhcp_source": "dnsmasq" if in_lan else (EXTRA_DHCP_LABEL if _ip_in_net(ip_s, EXTRA_LAN_NET) else "wgpanel"),
         }
         if not item["name"] and friendly:
             item["name"] = friendly
@@ -1854,17 +1909,19 @@ def build_devices_snapshot(with_snmp: bool = True) -> dict:
         if res_mac and res_mac.get("ip") and res_mac.get("ip") != ip_s:
             item["pending_ip"] = res_mac["ip"]
 
-    add_or_update("192.168.1.107", PROTECTED_MAC, "LAN 1.x", True, "PERMANENT", "ssrv")
+    lan_seg_label = segment_for_ip(PROTECTED_IP)
+    if PROTECTED_IP:
+        add_or_update(PROTECTED_IP, PROTECTED_MAC, lan_seg_label, True, "PERMANENT", GATEWAY_NAME)
     leases_by_ip = {ls["ip"]: (mac, ls) for mac, ls in leases.items() if ls.get("ip")}
     for a in arp_rows:
         st = a["state"]
         amac = a["mac"]
-        if not amac and a["ip"].startswith("192.168.1."):
+        if not amac and _ip_in_net(a["ip"], LAN_NET_1):
             amac = res_by_ip.get(a["ip"], {}).get("mac", "") or (leases_by_ip.get(a["ip"], ("", {}))[0])
         if not amac and st in ("INCOMPLETE", "FAILED"):
             continue
         online = st in ("REACHABLE", "DELAY", "PROBE", "STALE", "PERMANENT")
-        lease = leases.get(amac, {}) if (amac and a["ip"].startswith("192.168.1.")) else {}
+        lease = leases.get(amac, {}) if (amac and _ip_in_net(a["ip"], LAN_NET_1)) else {}
         add_or_update(
             a["ip"],
             amac,
@@ -1878,12 +1935,12 @@ def build_devices_snapshot(with_snmp: bool = True) -> dict:
     for mac, ls in leases.items():
         if ls["ip"] not in seen_ips:
             is_act = ls["expires"] > now_ts
-            add_or_update(ls["ip"], mac, "LAN 1.x", is_act, "lease" if is_act else "offline", ls["hostname"], ls["expires"])
+            add_or_update(ls["ip"], mac, lan_seg_label, is_act, "lease" if is_act else "offline", ls["hostname"], ls["expires"])
     for r in reservations:
         rip = str(r.get("ip") or "").strip()
         rmac = str(r.get("mac") or "").strip().lower()
         if (rip, rmac) not in rows:
-            add_or_update(rip, rmac, "LAN 1.x", False, "offline", "", 0)
+            add_or_update(rip, rmac, lan_seg_label, False, "offline", "", 0)
             if rmac in online_ip_by_mac:
                 rows[(rip, rmac)]["current_ip"] = online_ip_by_mac[rmac]
 
@@ -1983,13 +2040,18 @@ def build_devices_snapshot(with_snmp: bool = True) -> dict:
         filtered_items,
         key=lambda x: (
             0 if x["online"] else 1,
-            0 if x["segment"] == "LAN 1.x" else (1 if x["segment"] == "VLAN 4 · 7.x" else 2),
+            0 if x["segment"] == lan_seg_label else (1 if EXTRA_LAN_NET and x["segment"] == EXTRA_LAN_LABEL else 2),
             tuple(int(o) for o in x["ip"].split(".")) if re.fullmatch(r"\d+\.\d+\.\d+\.\d+", x["ip"]) else (999, 999, 999, 999),
         ),
     )
+    lan_hosts = list(LAN_NET_1.hosts())
+    lan_range_str = f"{lan_hosts[1]}–{lan_hosts[-1]}" if len(lan_hosts) >= 2 else str(LAN_NET_1)
     return {
         "ok": True,
-        "pool": "192.168.1.33–192.168.1.152",
+        "pool": DHCP_POOL_LABEL or str(LAN_NET_1),
+        "gateway_ip": PROTECTED_IP,
+        "gateway_name": GATEWAY_NAME,
+        "lan_range": lan_range_str,
         "devices": devices,
         "reservations": reservations,
         "sync_status": load_dhcp_sync_status(),
@@ -2086,17 +2148,17 @@ def get_wan_status() -> dict:
 
     segments = []
     for iface in tp_ifaces:
-        if iface == "wg0":
-            segments.append({"iface": "wg0", "label": "wg0 (WireGuard)", "scope": "192.168.8.0/24", "kind": "subnet"})
-        elif iface == "enp1s0.4":
-            segments.append({"iface": "enp1s0.4", "label": "VLAN 4 (enp1s0.4)", "scope": "192.168.7.0/24", "kind": "subnet"})
-        elif iface == "enp1s0":
+        if iface == WG_IFACE:
+            segments.append({"iface": WG_IFACE, "label": f"{WG_IFACE} (WireGuard)", "scope": str(WG_NET), "kind": "subnet"})
+        elif EXTRA_LAN_IFACE and iface == EXTRA_LAN_IFACE:
+            segments.append({"iface": EXTRA_LAN_IFACE, "label": f"{EXTRA_LAN_LABEL} ({EXTRA_LAN_IFACE})", "scope": str(EXTRA_LAN_NET or ""), "kind": "subnet"})
+        elif iface == LAN_IFACE:
             if tp_enp1s0_ips:
                 for ip in tp_enp1s0_ips:
                     nm = client_names.get(ip, "")
-                    segments.append({"iface": "enp1s0", "label": nm or ip, "scope": ip, "kind": "host"})
+                    segments.append({"iface": LAN_IFACE, "label": nm or ip, "scope": ip, "kind": "host"})
             else:
-                segments.append({"iface": "enp1s0", "label": "LAN (enp1s0)", "scope": "192.168.1.0/24", "kind": "subnet"})
+                segments.append({"iface": LAN_IFACE, "label": f"LAN ({LAN_IFACE})", "scope": str(LAN_NET_1), "kind": "subnet"})
         else:
             segments.append({"iface": iface, "label": iface, "scope": "", "kind": "subnet"})
 
@@ -2107,13 +2169,14 @@ def get_wan_status() -> dict:
     defaults = [l for l in route_out.splitlines() if l.startswith("default ")]
     extra = []
     for l in route_out.splitlines():
-        if l.startswith("192.168.2.0/24"):
-            extra.append({"label": "Ржевка (ForRjevka)", "route": l})
-        elif l.startswith("192.168.7.0/24"):
-            extra.append({"label": "VLAN 4", "route": l})
-        elif l.startswith("192.168.8.0/24"):
-            extra.append({"label": "WireGuard wg0", "route": l})
-        elif l.startswith("192.168.1.0/24"):
+        cidr = l.split()[0] if l.split() else ""
+        if cidr in _ROUTE_LABELS:
+            extra.append({"label": _ROUTE_LABELS[cidr], "route": l})
+        elif EXTRA_LAN_NET and cidr == str(EXTRA_LAN_NET):
+            extra.append({"label": EXTRA_LAN_LABEL, "route": l})
+        elif cidr == str(WG_NET):
+            extra.append({"label": f"WireGuard {WG_IFACE}", "route": l})
+        elif cidr == str(LAN_NET_1):
             extra.append({"label": "LAN", "route": l})
 
     return {
@@ -2213,7 +2276,7 @@ def build_wan_export() -> dict:
         "format": "mihomo-panel-wan-pppoe",
         "version": 1,
         "exported_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-        "source": "ssrv (192.168.1.107)",
+        "source": f"{GATEWAY_NAME} ({PROTECTED_IP})" if PROTECTED_IP else GATEWAY_NAME,
         "note": "Файл содержит пароль PPPoE — храни аккуратно.",
         "config": res.get("config") or {},
     }
@@ -2226,8 +2289,8 @@ def build_dns_export() -> dict:
         "format": "mihomo-panel-dns",
         "version": 1,
         "exported_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-        "source": "ssrv (192.168.1.107)",
-        "note": "Настройки dnsmasq (hub19.conf) и dnscrypt-proxy (dnscrypt-proxy.toml); секретов нет.",
+        "source": f"{GATEWAY_NAME} ({PROTECTED_IP})" if PROTECTED_IP else GATEWAY_NAME,
+        "note": "Настройки dnsmasq и dnscrypt-proxy; секретов нет.",
         "servers": dns.get("servers") or [],
         "dnsmasq": dns.get("dnsmasq") or {},
         "dnscrypt": dns.get("dnscrypt") or {},
@@ -2300,7 +2363,16 @@ class Handler(BaseHTTPRequestHandler):
         origin = (self.headers.get("Origin") or "").strip().rstrip("/")
         if not origin:
             return True
-        return origin in ALLOWED_ORIGINS or bool(self._ext_origin())
+        if origin in ALLOWED_ORIGINS or bool(self._ext_origin()):
+            return True
+        try:
+            u = urllib.parse.urlparse(origin)
+            host_hdr = (self.headers.get("Host") or "").strip().lower()
+            if u.scheme in ("http", "https") and host_hdr and u.netloc.lower() == host_hdr:
+                return True
+        except Exception:
+            pass
+        return False
 
     def _is_authed(self) -> bool:
         if LAN_NO_AUTH and self._is_lan_client():
@@ -2355,7 +2427,7 @@ class Handler(BaseHTTPRequestHandler):
             if LAN_NO_AUTH and self._is_lan_client():
                 html = html.replace(
                     b'<form method="post" action="/logout" style="margin:0">\n        <button class="btn" type="submit">\xd0\x92\xd1\x8b\xd1\x85\xd0\xbe\xd0\xb4</button>\n      </form>',
-                    b'<span class="badge badge-ok" title="\xd0\x94\xd0\xbe\xd1\x81\xd1\x82\xd1\x83\xd0\xbf \xd0\xb1\xd0\xb5\xd0\xb7 \xd0\xbf\xd0\xb0\xd1\x80\xd0\xbe\xd0\xbb\xd1\x8f \xd1\x82\xd0\xbe\xd0\xbb\xd1\x8c\xd0\xba\xd0\xbe \xd0\xb8\xd0\xb7 192.168.1.0/24">LAN</span>',
+                    b'<span class="badge badge-ok" title="\xd0\x94\xd0\xbe\xd1\x81\xd1\x82\xd1\x83\xd0\xbf \xd0\xb1\xd0\xb5\xd0\xb7 \xd0\xbf\xd0\xb0\xd1\x80\xd0\xbe\xd0\xbb\xd1\x8f \xd1\x82\xd0\xbe\xd0\xbb\xd1\x8c\xd0\xba\xd0\xbe \xd0\xb8\xd0\xb7 \xd0\xbb\xd0\xbe\xd0\xba\xd0\xb0\xd0\xbb\xd1\x8c\xd0\xbd\xd0\xbe\xd0\xb9 \xd1\x81\xd0\xb5\xd1\x82\xd0\xb8">LAN</span>',
                 )
             self._send(200, "text/html; charset=utf-8", html)
             return
@@ -2383,7 +2455,7 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as e:
                 self._json(503, {"ok": False, "error": str(e)})
                 return
-            fn = "wan-pppoe-ssrv-" + time.strftime("%Y%m%d-%H%M%S") + ".json"
+            fn = f"wan-pppoe-{_gateway_slug()}-" + time.strftime("%Y%m%d-%H%M%S") + ".json"
             body = json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")
             self._send(200, "application/json; charset=utf-8", body, {
                 "Content-Disposition": f'attachment; filename="{fn}"',
@@ -2452,7 +2524,7 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as e:
                 self._json(503, {"ok": False, "error": str(e)})
                 return
-            fn = "dns-config-ssrv-" + time.strftime("%Y%m%d-%H%M%S") + ".json"
+            fn = f"dns-config-{_gateway_slug()}-" + time.strftime("%Y%m%d-%H%M%S") + ".json"
             body = json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")
             self._send(200, "application/json; charset=utf-8", body, {
                 "Content-Disposition": f'attachment; filename="{fn}"',
@@ -2503,6 +2575,8 @@ class Handler(BaseHTTPRequestHandler):
                 "ok": True,
                 "mihomo_ok": st_v == 200,
                 "mihomo_version": ver.get("version") if isinstance(ver, dict) else "",
+                "gateway_ip": PROTECTED_IP,
+                "gateway_name": GATEWAY_NAME,
                 "tunnels": tunnels,
                 "groups": groups,
                 "rules": rules_meta,
@@ -2531,7 +2605,7 @@ class Handler(BaseHTTPRequestHandler):
                     "mac": dm.get("mac") or "",
                     "pinned": bool(dm.get("pinned")),
                     "segment": dm.get("segment") or segment_for_ip(sc["ip"]),
-                    "editable_dhcp": sc["ip"].startswith("192.168.1.") and "/" not in sc["ip"],
+                    "editable_dhcp": _ip_in_net(sc["ip"], LAN_NET_1),
                     "policy": sc.get("policy") or "default",
                     "target": sc.get("target") or "",
                     "note": sc.get("note") or "",
@@ -2592,7 +2666,7 @@ class Handler(BaseHTTPRequestHandler):
                             "mac": dm_src.get("mac") or "",
                             "pinned": bool(dm_src.get("pinned")),
                             "segment": dm_src.get("segment") or segment_for_ip(src_ip),
-                            "editable_dhcp": src_ip.startswith("192.168.1."),
+                            "editable_dhcp": _ip_in_net(src_ip, LAN_NET_1),
                             "policy": cpol,
                             "target": ctgt,
                             "note": (matched.get("note") or "") if matched else "",
@@ -3423,10 +3497,12 @@ class Handler(BaseHTTPRequestHandler):
                     ip_obj = ipaddress.IPv4Address(ip_s)
                 except ValueError:
                     raise ValueError(f"Некорректный IPv4: {ip_s!r}")
-                if ip_obj not in LAN_NET_1 or ip_obj in (LAN_NET_1.network_address, LAN_NET_1.broadcast_address, ipaddress.IPv4Address("192.168.1.1")):
-                    raise ValueError("Фиксация в dnsmasq .107 доступна только для диапазона 192.168.1.2–192.168.1.254")
-                if ip_s == PROTECTED_IP and mac != PROTECTED_MAC:
-                    raise ValueError("Адрес 192.168.1.107 зарезервирован за шлюзом ssrv")
+                lan_hosts = list(LAN_NET_1.hosts())
+                router_guess = str(lan_hosts[0]) if lan_hosts else ""
+                if ip_obj not in LAN_NET_1 or ip_obj in (LAN_NET_1.network_address, LAN_NET_1.broadcast_address) or (router_guess and str(ip_obj) == router_guess and router_guess != PROTECTED_IP):
+                    raise ValueError(f"Фиксация в dnsmasq доступна только для диапазона {LAN_NET_1}")
+                if ip_s == PROTECTED_IP and PROTECTED_MAC and mac != PROTECTED_MAC:
+                    raise ValueError(f"Адрес {PROTECTED_IP} зарезервирован за шлюзом {GATEWAY_NAME}")
 
                 prev_ts = load_dhcp_sync_status().get("ts", "")
                 rows = load_dhcp_reservations()
@@ -3465,7 +3541,7 @@ class Handler(BaseHTTPRequestHandler):
                 mac = normalize_mac(body.get("mac") or "")
                 ip_s = str(body.get("ip") or "").strip()
                 if (PROTECTED_MAC and mac == PROTECTED_MAC) or ip_s == PROTECTED_IP:
-                    raise ValueError("Нельзя открепить адрес самого шлюза 192.168.1.107 (ssrv)")
+                    raise ValueError(f"Нельзя открепить адрес самого шлюза {PROTECTED_IP} ({GATEWAY_NAME})")
                 prev_ts = load_dhcp_sync_status().get("ts", "")
                 rows = load_dhcp_reservations()
                 new_rows = [r for r in rows if not (str(r.get("mac") or "").lower() == mac and (not ip_s or str(r.get("ip") or "") == ip_s))]

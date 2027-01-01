@@ -16,9 +16,11 @@ NAMES_FILE = Path("/etc/mihomo/panel/device-names.json")
 DST = Path("/etc/dnsmasq.d/lan-dhcp.conf")
 STATUS = Path("/etc/mihomo/panel/dhcp-sync-status.json")
 MAC_RE = re.compile(r"^[0-9a-f]{2}(:[0-9a-f]{2}){5}$")
-LAN_NET = ipaddress.IPv4Network("192.168.1.0/24")
+LAN_IFACE = os.environ.get("MC_LAN_IFACE", "enp1s0").strip()
+LAN_NET = ipaddress.IPv4Network(os.environ.get("MC_LAN_SUBNET", "192.168.1.0/24").strip())
+DHCP_RANGE = os.environ.get("MC_DHCP_RANGE", "192.168.1.33,192.168.1.152,255.255.255.0,7h").strip()
 PROTECTED_MAC = os.environ.get("MC_PROTECTED_MAC", "").strip().lower()
-PROTECTED_IP = os.environ.get("MC_GATEWAY_IP", "192.168.1.107").strip()
+PROTECTED_IP = os.environ.get("MC_GATEWAY_IP", "192.168.1.1").strip()
 
 
 def write_status(ok: bool, count: int, error: str = "") -> None:
@@ -97,8 +99,10 @@ def main() -> int:
         except ValueError:
             write_status(False, len(clean), f"invalid IP: {ip_s}")
             return 1
-        if ip not in LAN_NET or ip in (LAN_NET.network_address, LAN_NET.broadcast_address, ipaddress.IPv4Address("192.168.1.1")):
-            write_status(False, len(clean), f"IP out of allowed range 192.168.1.2-254: {ip_s}")
+        lan_hosts = list(LAN_NET.hosts())
+        router_guess = lan_hosts[0] if lan_hosts else None
+        if ip not in LAN_NET or ip in (LAN_NET.network_address, LAN_NET.broadcast_address) or (router_guess and ip == router_guess and str(ip) != PROTECTED_IP):
+            write_status(False, len(clean), f"IP out of allowed range {LAN_NET}: {ip_s}")
             return 1
         if mac in seen_macs:
             write_status(False, len(clean), f"duplicate MAC: {mac}")
@@ -122,16 +126,16 @@ def main() -> int:
     clean.sort(key=lambda x: tuple(int(o) for o in x[1].split(".")))
     has_custom_dns = any(x[3] for x in clean)
     default_dns_line = (
-        "dhcp-option=interface:enp1s0,tag:!custom_dns,option:dns-server,192.168.1.107"
+        f"dhcp-option=interface:{LAN_IFACE},tag:!custom_dns,option:dns-server,{PROTECTED_IP}"
         if has_custom_dns
-        else "dhcp-option=interface:enp1s0,option:dns-server,192.168.1.107"
+        else f"dhcp-option=interface:{LAN_IFACE},option:dns-server,{PROTECTED_IP}"
     )
 
     lines = [
-        "# DHCP для основной LAN 192.168.1.0/24 (генерируется sync-lan-dhcp.py из mihomo-panel :9091)",
-        "# НЕ включать DHCP 1.x на Кинетике!",
-        "dhcp-range=interface:enp1s0,192.168.1.33,192.168.1.152,255.255.255.0,7h",
-        "dhcp-option=interface:enp1s0,option:router,192.168.1.107",
+        f"# DHCP для основной LAN {LAN_NET} (генерируется sync-lan-dhcp.py из mihomo-panel :9091)",
+        "# Убедитесь, что другой DHCP-сервер на этом интерфейсе отключён!",
+        f"dhcp-range=interface:{LAN_IFACE},{DHCP_RANGE}",
+        f"dhcp-option=interface:{LAN_IFACE},option:router,{PROTECTED_IP}",
         default_dns_line,
         "# Статические привязки MAC -> IP:",
     ]

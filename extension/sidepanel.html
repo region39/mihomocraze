@@ -12,7 +12,7 @@
       <span class="dot" id="gwDot"></span>
       <div>
         <div class="title">Маршрут страницы</div>
-        <div class="sub" id="gwSub">192.168.1.107</div>
+        <div class="sub" id="gwSub">не задан (нажмите ⚙)</div>
       </div>
     </div>
     <div class="top-actions">
@@ -25,12 +25,12 @@
 
   <section class="settings-box hidden" id="settingsBox">
     <div class="set-row">
-      <label>IP шлюза (.107)</label>
-      <input type="text" id="inGwIp" placeholder="192.168.1.107">
+      <label>IP шлюза</label>
+      <input type="text" id="inGwIp" placeholder="например, 192.168.1.1">
     </div>
     <div class="set-row">
       <label>IP этого ПК (для точных правил клиента, опц.)</label>
-      <input type="text" id="inSrcIp" placeholder="авто или 192.168.1.83">
+      <input type="text" id="inSrcIp" placeholder="авто или локальный IP ПК">
     </div>
     <div class="set-actions">
       <button class="btn btn-primary" id="btnSaveSet">Сохранить</button>
@@ -70,7 +70,7 @@
 
     <section class="card of-card">
       <div class="sec-head">
-        <div class="sec-title">OpenFlux и панель .107</div>
+        <div class="sec-title">OpenFlux и шлюз</div>
         <span class="of-ver" id="ofExtVer"></span>
       </div>
       <div class="of-sessions">
@@ -89,9 +89,9 @@
       </div>
       <div class="of-url-row">
         <label for="inPanelUrl">Адрес панели</label>
-        <input type="text" id="inPanelUrl" placeholder="http://192.168.1.107:9091">
+        <input type="text" id="inPanelUrl" placeholder="http://IP-шлюза:9091">
       </div>
-      <button class="btn btn-primary of-sync-btn" id="btnSyncSessions">Синхронизировать сессии с панелью .107</button>
+      <button class="btn btn-primary of-sync-btn" id="btnSyncSessions">Синхронизировать сессии со шлюзом</button>
       <div class="of-status hidden" id="ofSyncStatus"></div>
     </section>
   </main>

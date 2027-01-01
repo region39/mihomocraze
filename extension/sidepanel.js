@@ -1,7 +1,7 @@
 // MihomoCraze Route Lens — Side Panel UI
 
 let curFilter = "all";
-let curSettings = { gatewayIp: "192.168.1.107", panelPort: 9091, apiPort: 9090, srcIp: "", panelUrl: "" };
+let curSettings = { gatewayIp: "", panelPort: 9091, apiPort: 9090, srcIp: "", panelUrl: "" };
 let activeTabId = null;
 let activeTabUrl = "";
 let panelUrlDirty = false;
@@ -71,6 +71,7 @@ function renderPipeline(hops) {
 function defaultPanelUrl(settings) {
   const custom = String(settings?.panelUrl || "").trim();
   if (custom) return custom.replace(/\/+$/, "");
+  if (!settings?.gatewayIp) return "";
   return `http://${settings.gatewayIp}:${settings.panelPort}`;
 }
 
@@ -106,7 +107,9 @@ async function refreshSessions() {
 async function refresh() {
   const sRes = await sendMsg({ type: "GET_SETTINGS" });
   if (sRes?.ok) curSettings = sRes.settings;
-  document.getElementById("gwSub").textContent = `${curSettings.gatewayIp}:${curSettings.panelPort}`;
+  document.getElementById("gwSub").textContent = curSettings.gatewayIp
+    ? `${curSettings.gatewayIp}:${curSettings.panelPort}`
+    : "не задан (нажмите ⚙)";
   const inPanelUrl = document.getElementById("inPanelUrl");
   if (inPanelUrl && !panelUrlDirty && document.activeElement !== inPanelUrl) {
     inPanelUrl.value = defaultPanelUrl(curSettings);
@@ -138,14 +141,17 @@ async function refresh() {
     pill.textContent = mainHost ? "кэш / ожидание" : "—";
   }
 
-  const base9091 = `http://${curSettings.gatewayIp}:${curSettings.panelPort}`;
-  const base9090 = `http://${curSettings.gatewayIp}:${curSettings.apiPort}`;
+  const hasGateway = Boolean(curSettings.gatewayIp);
+  const base9091 = hasGateway ? `http://${curSettings.gatewayIp}:${curSettings.panelPort}` : "";
+  const base9090 = hasGateway ? `http://${curSettings.gatewayIp}:${curSettings.apiPort}` : "";
 
-  const [wanRes, pxRes, connRes] = await Promise.allSettled([
-    fetchJson(`${base9091}/api/wan`),
-    fetchJson(`${base9090}/proxies`),
-    fetchJson(`${base9090}/connections`)
-  ]);
+  const [wanRes, pxRes, connRes] = hasGateway
+    ? await Promise.allSettled([
+        fetchJson(`${base9091}/api/wan`),
+        fetchJson(`${base9090}/proxies`),
+        fetchJson(`${base9090}/connections`)
+      ])
+    : [{ status: "rejected" }, { status: "rejected" }, { status: "rejected" }];
 
   const gwDot = document.getElementById("gwDot");
   const gwOk = wanRes.status === "fulfilled" || pxRes.status === "fulfilled";
@@ -222,8 +228,8 @@ async function refresh() {
   const mainDelay = tunnelDelayText(proxiesMap, mainTunnel);
 
   // WAN uplink summary
-  let wanLabel = "Шлюз недоступен";
-  let wanMeta = `Проверьте доступ к ${base9091}`;
+  let wanLabel = hasGateway ? "Шлюз недоступен" : "IP шлюза не задан";
+  let wanMeta = hasGateway ? `Проверьте доступ к ${base9091}` : "Укажите IP шлюза в настройках (⚙)";
   let wanCls = "bad";
   if (wan?.ok) {
     const alt = wan.wan_alt || {};
@@ -270,7 +276,7 @@ async function refresh() {
       cls: tabState.mainError ? "bad" : ""
     },
     {
-      label: `2. DNS и TPROXY (${curSettings.gatewayIp})`,
+      label: `2. DNS и TPROXY (${curSettings.gatewayIp || "шлюз"})`,
       val: mainIp ? `IP цели: ${mainIp}` : "IP из кэша / не зафиксирован",
       meta: "dnsmasq :53 + dnscrypt-proxy → TPROXY :7893"
     },
@@ -289,7 +295,7 @@ async function refresh() {
       cls: mainTunnel === "REJECT" || mainDelay === "TIMEOUT" ? "bad" : ""
     },
     {
-      label: "5. Внешний канал шлюза (.107)",
+      label: `5. Внешний канал шлюза${curSettings.gatewayIp ? " (" + curSettings.gatewayIp + ")" : ""}`,
       val: wanLabel,
       meta: wanMeta,
       cls: wanCls
@@ -372,7 +378,12 @@ document.getElementById("btnClear").addEventListener("click", async () => {
   refresh();
 });
 document.getElementById("btnOpenPanel").addEventListener("click", () => {
-  chrome.tabs.create({ url: `http://${curSettings.gatewayIp}:${curSettings.panelPort}/` });
+  const url = defaultPanelUrl(curSettings);
+  if (!url) {
+    document.getElementById("settingsBox").classList.remove("hidden");
+    return;
+  }
+  chrome.tabs.create({ url: `${url}/` });
 });
 document.getElementById("btnSettings").addEventListener("click", async () => {
   const box = document.getElementById("settingsBox");
@@ -408,7 +419,7 @@ document.getElementById("btnSyncSessions").addEventListener("click", async () =>
   const rawBase = inPanelUrlEl.value.trim() || defaultPanelUrl(curSettings);
   const baseUrl = rawBase.replace(/\/+$/, "");
   if (!/^https?:\/\/[^/\s]+/i.test(baseUrl)) {
-    setSyncStatus("err", "Укажи корректный адрес панели, например http://192.168.1.107:9091");
+    setSyncStatus("err", "Укажи корректный адрес панели, например http://192.168.1.1:9091");
     return;
   }
 

@@ -2907,6 +2907,15 @@ class Handler(BaseHTTPRequestHandler):
                 del_obj = next((x for x in tunnels if x["name"] == name), None)
                 new_t = [x for x in tunnels if x["name"] != name]
                 if del_obj is None:
+                    try:
+                        ov = wan_helper_call({"action": "of_overview"}, timeout=15)
+                        if any(loc.get("name") == name for loc in (ov.get("locals") or [])):
+                            wan_helper_call({"action": "of_local_delete", "name": name}, timeout=20)
+                            self._json(200, {"ok": True, "message": f"Локальный клиент OpenFlux «{name}» удалён со шлюза."})
+                            return
+                    except ValueError as e:
+                        self._json(400, {"ok": False, "error": str(e)})
+                        return
                     self._json(404, {"ok": False, "error": "Туннель не найден"})
                     return
                 groups = load_groups()
